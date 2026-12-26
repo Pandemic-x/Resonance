@@ -1,5 +1,5 @@
 /* ================= 📔 Notitieboek (#notities, #nbView; js/notitieboek.js, css/notitieboek.css, prefix nb) — v1.34, 26-12-2026 =================
-   Wens Julian: "een algemeen blad, beetje hetzelfde als Word, met afbeeldingen". Los van het 📓 Logboek (korte regels na het oefenen).
+   Wens Julian: "een algemeen blad, beetje hetzelfde als Word, met afbeeldingen". Ook als zijblad naast Repertoire en de bladmuziek (v1.35). Los van het 📓 Logboek (korte regels na het oefenen).
    - Bladen = {id, titel, html, made, upd (ms)} in een eigen IndexedDB 'notitieboek' (niet localStorage: afbeeldingen zijn te groot).
      Afbeeldingen staan als data-URL in html, verkleind tot max 1400 px.
    - Back-up en synchronisatie: veld 'notities' in het pakket (instellingen.js, sync.js). Ontbreekt dat veld (oudere back-up), dan
@@ -25,6 +25,13 @@ let nbL = [], nbCur = null, nbT = 0, nbVuil = false, nbImg = null, nbKlaar = fal
 const nbHL = 'rgba(163, 135, 251, 0.38)';
 const nbTxt = h => { const d = new DOMParser().parseFromString(h || '', 'text/html'); d.querySelectorAll('p,div,li,h1,h2,h3,blockquote,br,td').forEach(e => e.after(' ')); return d.body.textContent.replace(/\s+/g, ' ').trim(); };
 const nbNaam = b => (b.titel || '').trim() || nbTxt(b.html).slice(0, 40) || 'Naamloos blad';
+
+/* ---------- waar staat het boek? ----------
+   Eén boek (.nbraam), twee plekken: de eigen pagina #nbView, of het zijblad #nbSide naast Repertoire en de bladmuziek (v1.35).
+   Openen verplaatst hetzelfde element, zodat tekst, cursor en opslaan overal gelijk werken. */
+let nbZij = false;
+const nbSmal = () => nbZij || innerWidth <= 800;
+const nbActief = () => nbZij || view === 'notities';
 
 /* ---------- opschonen ---------- */
 const NB_TAGS = new Set('P DIV BR H1 H2 H3 B STRONG I EM U S STRIKE DEL MARK UL OL LI BLOCKQUOTE HR IMG A SPAN CODE PRE SUB SUP TABLE TBODY THEAD TR TD TH'.split(' '));
@@ -83,7 +90,7 @@ async function nbOpen(id, focus){
   if (nbCur){
     $('nbTitel').value = nbCur.titel; $('nbBlad').innerHTML = nbClean(nbCur.html).html || '<p><br></p>'; nbStatus('Opgeslagen');
     const d = $('nbDel'); d.classList.remove('arm'); d.textContent = 'Blad verwijderen';
-    if (focus) $('nbTitel').focus(); window.scrollTo(0, 0);
+    if (focus) (nbCur.titel ? $('nbBlad') : $('nbTitel')).focus(); if (nbZij) $('nbSideIn').scrollTop = 0; else window.scrollTo(0, 0);
     try { localStorage.setItem('notitieboek-laatst', id); } catch(e){}
   }
   nbLijst();
@@ -91,6 +98,7 @@ async function nbOpen(id, focus){
 async function nbNieuw(){
   if (nbVuil) await nbFlush();
   const b = { id:'b' + Date.now().toString(36), titel:'', html:'', made:Date.now(), upd:Date.now() };
+  if (nbZij && ptCur){ b.stuk = ptCur.id; b.titel = ptNm(ptCur); }   // nieuw blad naast een stuk hoort bij dat stuk
   nbL.push(b); nbQ = $('nbZoek').value = '';
   const o = nbOpen(b.id, true);   // eerst openen (meteen kunnen typen), dan pas bewaren
   NbDB.put(b).catch(() => {});
@@ -130,7 +138,9 @@ async function nbBeelden(files){
 function nbImgPlek(){ if (!nbImg) return; if (!nbImg.isConnected) return nbImgUit();
   const r = nbImg.getBoundingClientRect(), w = $('nbWrap').getBoundingClientRect(), k = $('nbKader'); Object.assign(k.style, { left:r.left - w.left + 'px', top:r.top - w.top + 'px', width:r.width + 'px', height:r.height + 'px' });
   // werkbalkje boven de afbeelding, of erin als het anders achter de opmaakbalk verdwijnt
-  if (innerWidth > 800) k.querySelector('.nbimgbar').style.top = Math.min(Math.max(-52, $('nbBalk').getBoundingClientRect().bottom + 8 - r.top), Math.max(-52, r.height - 50)) + 'px'; }
+  const bar = k.querySelector('.nbimgbar');
+  bar.style.left = Math.min(0, w.width - bar.offsetWidth - (r.left - w.left)) + 'px';   // niet buiten het blad
+  if (innerWidth > 800) bar.style.top = Math.min(Math.max(-52, $('nbBalk').getBoundingClientRect().bottom + 8 - r.top), Math.max(-52, r.height - 50)) + 'px'; }
 function nbImgAan(i){ nbImg = i; $('nbKader').hidden = false; nbImgPlek(); }
 function nbImgUit(){ nbImg = null; const k = $('nbKader'); if (k) k.hidden = true; }
 function nbImgDoe(a){
@@ -168,14 +178,23 @@ function nbKnoppen(){
 /* ---------- pagina ---------- */
 function nbKopH(){ const h = document.querySelector('body > header, header'), r = h && h.getBoundingClientRect(); $('nbView').style.setProperty('--nbtop', (r && /sticky|fixed/.test(getComputedStyle(h).position) ? Math.round(r.height) : 0) + 'px'); }
 async function nbOnRoute(){
-  if (view !== 'notities'){ if (nbKlaar) { nbFlush(); nbImgUit(); } return; }
+  if (nbZij && view !== 'partituren') nbZijblad(false);
+  if (!nbActief()){ if (nbKlaar) { nbFlush(); nbImgUit(); } return; }
+  if (nbZij) return;
   if (!nbKlaar) nbInit();
   nbKopH();
   if (nbCur) return;
-  try { nbL = ((await NbDB.all()) || []).filter(b => b && b.id); } catch(e){ $('nbLeeg').hidden = false; $('nbLeeg').textContent = 'Notities bewaren lukt niet in deze browser.'; return; }
+  if (!(await nbLaad())) return;
+  nbStart();
+}
+async function nbLaad(){
+  try { nbL = ((await NbDB.all()) || []).filter(b => b && b.id); } catch(e){ $('nbLeeg').hidden = false; $('nbLeeg').textContent = 'Notities bewaren lukt niet in deze browser.'; return false; }
+  return true;
+}
+function nbStart(){
   let l = null; try { l = localStorage.getItem('notitieboek-laatst'); } catch(e){}
-  if (innerWidth > 800 && nbL.length) nbOpen(nbL.some(b => b.id === l) ? l : nbL.slice().sort((a, b) => b.upd - a.upd)[0].id);
-  else { $('nbLeeg').hidden = nbL.length > 0 && innerWidth <= 800; $('nbVel').hidden = true; nbLijst(); }
+  if (!nbSmal() && nbL.length) nbOpen(nbL.some(b => b.id === l) ? l : nbL.slice().sort((a, b) => b.upd - a.upd)[0].id);
+  else { $('nbLeeg').hidden = nbL.length > 0; $('nbVel').hidden = true; nbLijst(); }
 }
 function nbInit(){
   nbKlaar = true; const v = $('nbView'), k = (c, l, t) => `<button data-c="${c}" title="${t}" aria-label="${t}">${l}</button>`;
@@ -197,7 +216,7 @@ function nbInit(){
   $('nbNieuw').onclick = $('nbEerste').onclick = nbNieuw;
   $('nbZoek').oninput = () => { nbQ = $('nbZoek').value; nbLijst(); };
   $('nbLijst').onclick = e => { const b = e.target.closest('[data-id]'); if (b) nbOpen(b.dataset.id); };
-  $('nbTerug').onclick = async () => { await nbFlush(); nbOpen(null); $('nbLeeg').hidden = true; };
+  $('nbTerug').onclick = async () => { await nbFlush(); await nbOpen(null); $('nbLeeg').hidden = nbL.length > 0; };
   $('nbTitel').oninput = nbWijzig; $('nbTitel').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); nbSel = null; blad.focus(); } };
   const balk = $('nbBalk');
   balk.addEventListener('mousedown', e => { if (e.target.closest('[data-c]')) e.preventDefault(); });   // selectie in het blad houden
@@ -205,7 +224,7 @@ function nbInit(){
   $('nbStijl').onchange = () => { const s = $('nbStijl').value; nbHerstel(); if (nbIn('blockquote') && s !== 'BLOCKQUOTE') document.execCommand('outdent'); document.execCommand('formatBlock', false, s); nbOnthoud(); nbWijzig(); };
   $('nbBeeld').onclick = () => $('nbFile').click();
   $('nbFile').onchange = async e => { const F = [...e.target.files]; e.target.value = ''; await nbBeelden(F); };
-  document.addEventListener('selectionchange', () => { if (view === 'notities' && nbCur && blad.contains(getSelection().anchorNode)){ nbOnthoud(); nbKnoppen(); } });
+  document.addEventListener('selectionchange', () => { if (nbActief() && nbCur && blad.contains(getSelection().anchorNode)){ nbOnthoud(); nbKnoppen(); } });
   blad.addEventListener('input', () => { if (!blad.firstChild) blad.innerHTML = '<p><br></p>'; nbWijzig(); nbImgPlek(); });
   blad.addEventListener('paste', e => {
     e.preventDefault(); const c = e.clipboardData, F = [...c.files].filter(f => f.type.startsWith('image/')), h = c.getData('text/html'), t = c.getData('text/plain');
@@ -253,6 +272,53 @@ function nbInit(){
   };
   $('nbPrint').onclick = () => { nbImgUit(); nbFlush(); document.body.classList.add('nbprinting'); const uit = () => document.body.classList.remove('nbprinting'); addEventListener('afterprint', uit, { once:true }); window.print(); setTimeout(uit, 60000); };
 }
+/* ---------- zijblad naast Repertoire en de bladmuziek ----------
+   Op een breed scherm schuiven de noten op (class nbzijopen op #ptView), zodat het blad niets bedekt; speelde het stuk, dan
+   gaat het op dezelfde plek verder. Naast een stuk opent het blad dat bij dat stuk hoort (b.stuk). */
+async function nbZijblad(on){
+  const v = $('ptView'), side = $('nbSide'); if (on === undefined) on = !nbZij; if (on === nbZij) return;
+  if (!nbKlaar) nbInit();
+  await nbFlush(); nbImgUit(); nbZij = on; nbSel = null;
+  const raam = document.querySelector('.nbraam');
+  if (on){
+    try { if (v.classList.contains('pnlopen')) Paneel.set('ptView', false); } catch(e){}
+    if (v.classList.contains('pvopen')) pvOpen(false); if (v.classList.contains('poopen')) poOpen(false); if (v.classList.contains('lbopen')) lbOpen(false);
+    $('nbSideIn').append(raam);
+  } else $('nbView').append(raam);
+  v.classList.toggle('nbzijopen', on); document.querySelectorAll('.nbknop').forEach(b => b.classList.toggle('on', on)); side.setAttribute('aria-hidden', !on);
+  if (on){ if (await nbLaad()) nbBijStuk(); } else { nbCur = null; $('nbView').classList.remove('nbopen'); }
+  nbNotenPassen();
+}
+function nbBijStuk(){   // het blad bij het open stuk, anders de lijst
+  const b = ptCur && nbL.filter(x => x.stuk === ptCur.id).sort((a, b) => b.upd - a.upd)[0];
+  if (b) return nbOpen(b.id);
+  return nbOpen(null).then(() => { $('nbLeeg').hidden = nbL.length > 0; });
+}
+async function nbNotenPassen(){
+  if (!ptCur || !ptSteps.length || ptFsOn || Math.abs($('ptSheet').clientWidth - ptW) < 40) return;
+  const it = ptCur, was = !!ptRun; if (was) ptPause();
+  await ptShowSheet();
+  if (ptCur !== it) return;
+  if (ptPausedAt != null){ if (was) ptPlay(true); else ptMarkAt(ptPausedAt, true); }
+}
+(function(){
+  const v = $('ptView'), meer = $('ixMeerBtn'), right = v && v.querySelector('.ptright'); if (!meer || !right) return;
+  const side = document.createElement('aside'); side.id = 'nbSide'; side.className = 'nbside'; side.setAttribute('aria-label', 'Notitieboek'); side.setAttribute('aria-hidden', 'true');
+  side.innerHTML = '<div class="pvhead"><b>📔 Notitieboek</b><span class="pvscope"></span><button id="nbSideX" class="pvx" title="Sluiten (Esc)" aria-label="Sluiten">✕</button></div><div id="nbSideIn" class="nbsidein"></div>';
+  v.append(side); $('nbSideX').onclick = () => nbZijblad(false);
+  const knop = (id, cls, html) => { const b = document.createElement('button'); b.id = id; b.className = cls + ' nbknop'; b.innerHTML = html; b.title = 'Notitieboek ernaast openen'; b.onclick = () => { b.blur(); nbZijblad(); }; return b; };
+  const sp = knop('nbBtn', 'ptsmall ptic', '📔'), mq = matchMedia('(max-width:700px)');
+  const zet = () => { if (mq.matches) right.prepend(sp); else meer.before(sp); }; mq.addEventListener('change', zet); zet();
+  $('lbLib').before(knop('nbLib', 'lblib', '📔 <span>Notities</span>'));
+  // typen bedient de speler niet; Esc sluit eerst het zijblad
+  side.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.preventDefault(); if (nbImg) nbImgUit(); else nbZijblad(false); } if (!((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) e.stopPropagation(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && nbZij && !ptFsOn && !side.contains(e.target)){ e.preventDefault(); e.stopImmediatePropagation(); nbZijblad(false); } }, true);
+  $('nbSideIn').addEventListener('scroll', nbImgPlek, { passive:true });
+  new MutationObserver(() => { const c = v.classList; if (nbZij && ['pnlopen', 'pvopen', 'poopen', 'lbopen'].some(x => c.contains(x))) nbZijblad(false); }).observe(v, { attributes:true, attributeFilter:['class'] });
+  // ander stuk openen terwijl het zijblad open staat: het blad van dat stuk
+  let laatst = null; const open0 = ptOpen;
+  ptOpen = async function(){ const r = await open0.apply(this, arguments); if (nbZij && ptCur && ptCur.id !== laatst){ laatst = ptCur.id; await nbFlush(); if (nbL.some(b => b.stuk === ptCur.id) || !nbCur) nbBijStuk(); } return r; };
+})();
 // meteen bewaren bij wegklikken (staat vóór de luisteraar van sync.js, die dan het nieuwe blad meeneemt)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') nbFlush(); });
 addEventListener('pagehide', nbFlush);
