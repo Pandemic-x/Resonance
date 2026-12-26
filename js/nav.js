@@ -26,7 +26,7 @@ const Nav = (function(){
         subs:{ list:[mk('mc', 'Meerkeuze'), mk('dict', 'Dictee')],
                get:() => $('quizView').classList.contains('board') ? null : (typeof sub !== 'undefined' ? sub : null),
                go:id => setSub(id), board:() => lBoard() } },
-      { route:'metronoom', icon:'⏱️', name:'Slimme metronoom', desc:'Accenten per tel, onderverdeling en swing, ook 5/8 en 7/8. Bouw het tempo stap voor stap op en test je eigen timing met stille maten.' },
+      { route:'metronoom', icon:'⏱️', name:'Metronoom', desc:'Accenten per tel, onderverdeling en swing, ook 5/8 en 7/8. Bouw het tempo stap voor stap op en test je eigen timing met stille maten.' },
       { route:'rudiments', icon:'🥢', name:'Rudiments', desc:'De basisfiguren voor je practice pad: rolls, paradiddles, flams en drags, met sticking, accenten en een metronoom die mee opbouwt.' },
       { route:'polyritme', icon:'🌀', name:'Polyritme', desc:'3 tegen 2, 4 tegen 3, 5 tegen 4 …: zie en hoor waar elke slag valt, speel één hand zelf en tik mee met twee handen.' },
       { route:'tempoladder', icon:'📈', name:'Tempo-ladder', desc:'Automatisch een trede sneller zolang je strak blijft. Tik mee en de app meet het, of beoordeel zelf terwijl je speelt.' },
@@ -58,6 +58,31 @@ const Nav = (function(){
       { route:'termen', icon:'🔤', name:'Termen', desc:'Italiaanse en andere muziektermen: tempo, dynamiek, karakter, strijktechniek en meer. Zet er ook zelf nieuwe bij.' }
     ]}
   ];
+  /* Groepen op een categoriepagina (v1.36, wens Julian: "te veel, er moet meer orde in"): [categorie, [[kopje, [[route, korte regel]]]]].
+     De volgorde hier bepaalt ook de volgorde in het kruimelmenu en de bibliotheek. Een oefening die hier ontbreekt komt onder "Meer". */
+  const GROEPEN = {
+    ritme:[
+      ['Basis', [['metronoom', 'Tempo, accenten en stille maten'], ['atlas', 'Alle ritmes opzoeken en beluisteren']]],
+      ['Oefeningen', [['tikken', 'Ritmes van blad spelen'], ['rudiments', 'Basisfiguren voor je practice pad'], ['polyritme', '3 tegen 2, 4 tegen 3 en meer'], ['tempoladder', 'Stap voor stap sneller']]],
+      ['Luisteren', [['luisteren', 'Hoor een ritme, kies de notatie'], ['swing', 'Hoor en meet hoeveel je swingt']]]
+    ],
+    gehoortraining:[
+      ['Melodie', [['gehoor', 'Tonen herkennen in de toonsoort'], ['intervallen', 'De afstand tussen twee tonen'], ['toonladders', 'Welke toonladder hoor je?'], ['dictee', 'Een melodie horen en opschrijven'], ['absoluut', 'Eén losse toon benoemen']]],
+      ['Akkoorden', [['akkoorden', 'Welk soort akkoord hoor je?'], ['cadensen', 'Hoe eindigt de frase?'], ['baslijn', 'Alleen de bastonen volgen'], ['progressies', 'Een reeks akkoorden herkennen']]],
+      ['Zuiver spelen', [['drone', 'Meespelen met een vaste grondtoon'], ['intonatie', 'Te hoog, te laag of zuiver?']]]
+    ],
+    notenlezen:[
+      ['Noten', [['noten', 'Welke noot staat er?'], ['toonsoorten', 'Voortekens herkennen']]],
+      ['Herkennen op de balk', [['intervallen-blad', 'De afstand tussen twee noten'], ['toonladders-blad', 'Welke toonladder staat er?'], ['akkoorden-blad', 'Welk akkoord staat er?']]],
+      ['Symbolen en woorden', [['akkoordsymbolen', 'Dm7, G7 en andere symbolen'], ['termen', 'Italiaanse en andere muziektermen']]]
+    ]
+  };
+  NAV.forEach(c => {
+    const G = GROEPEN[c.id]; if (!G) return;
+    c.groepen = G.map(([naam, L]) => ({ naam, items:L.map(([r, kort]) => { const i = c.items.find(x => x.route === r); if (i) i.kort = kort; return i; }).filter(Boolean) }));
+    const rest = c.items.filter(i => !c.groepen.some(g => g.items.includes(i))); if (rest.length) c.groepen.push({ naam:'Meer', items:rest });
+    c.items = c.groepen.flatMap(g => g.items);
+  });
   const catOf = route => NAV.find(c => c.id === route || c.items.some(i => i.route === route)) || null;
   const itemOf = route => { for (const c of NAV) for (const i of c.items) if (i.route === route) return i; return null; };
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -70,7 +95,8 @@ const Nav = (function(){
   function renderCat(c){
     const el = document.getElementById('catView'); if (!el) return;
     el.innerHTML = `<div class="catwrap"><div class="cathead"><span class="ci">${c.icon}</span><div><h2>${esc(c.name)}</h2><p>${esc(c.desc)}</p></div></div>` +
-      `<div class="navlist">${c.items.map(i => row(i.route, i.icon, i.name, i.desc)).join('')}</div></div>`;
+      (c.groepen ? c.groepen.map(g => `<section class="navgroep"><h3>${esc(g.naam)}</h3><div class="navblok">${g.items.map(i => row(i.route, i.icon, i.name, i.kort || i.desc)).join('')}</div></section>`).join('')
+        : `<div class="navlist">${c.items.map(i => row(i.route, i.icon, i.name, i.desc)).join('')}</div>`) + '</div>';
   }
 
   /* --- schuifanimatie tussen pagina's ---
@@ -105,7 +131,8 @@ const Nav = (function(){
   function openMenu(btn, entries){
     closeMenu();
     menuEl = document.createElement('div'); menuEl.className = 'crumbmenu'; menuEl.setAttribute('role', 'menu');
-    entries.forEach(e => {
+    entries.forEach((e, n) => {
+      if (e.groep && (!n || entries[n - 1].groep !== e.groep)){ const k = document.createElement('div'); k.className = 'crumbgroep'; k.textContent = e.groep; menuEl.appendChild(k); }
       const b = document.createElement('button'); b.type = 'button'; b.className = 'crumbopt' + (e.on ? ' on' : '');
       b.innerHTML = (e.icon ? `<span>${e.icon}</span> ` : '') + esc(e.name) + (e.on ? ' <small>(hier ben je)</small>' : '');
       b.onclick = () => { closeMenu(); if (!e.on) e.go(); };
@@ -138,7 +165,7 @@ const Nav = (function(){
     if (v === c.id) return out;
     const it = itemOf(v);
     out.push({ name:it.name, icon:it.icon, go:() => { if (it.subs && v === it.route) it.subs.board(); else goRoute(it.route); },
-               siblings:c.items.map(x => ({ name:x.name, icon:x.icon, on:x === it, go:() => goRoute(x.route) })) });
+               siblings:c.items.map(x => ({ groep:c.groepen && c.groepen.find(g => g.items.includes(x)).naam, name:x.name, icon:x.icon, on:x === it, go:() => goRoute(x.route) })) });
     if (it.subs){
       const cur = it.subs.get();
       if (cur){

@@ -1,4 +1,4 @@
-/* ================= Slimme metronoom (view #metronoom, div #metroView, prefix mt) =================
+/* ================= Metronoom (view #metronoom, div #metroView, prefix mt) =================
    Gebruikt Engine.metronome met: pattern (accent/normaal/zacht/stil per tel), sub + swing,
    tempo(bar) voor het opbouwen en mute(bar, beat) voor de timing-tests.
    Opslag: 'metronoom-settings' (mtS), 'metronoom-setlist' ({items, cur}).

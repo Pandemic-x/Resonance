@@ -414,7 +414,7 @@ function ptMakeMStarts(){   // maatbegin (voor de metronoom)
    (q = -1: Tempo I, q = -2: a tempo). Altijd uit de MusicXML-tekst (bij .mxl eerst zelf uitpakken):
    <sound tempo> is in MusicXML altijd in kwartnoten, OSMD rekent soms in de eenheid van het metronoomteken (gaf dubbel tempo). */
 let ptTempo = null;
-// midden van de bereiken die de Slimme metronoom gebruikt (TERMS in metronoom.js): Grave < 40 · Largo 40–60 · Larghetto 60–66 ·
+// midden van de bereiken die de Metronoom gebruikt (TERMS in metronoom.js): Grave < 40 · Largo 40–60 · Larghetto 60–66 ·
 // Adagio 66–76 · Andante 76–108 · Moderato 108–120 · Allegro 120–168 · Presto 168–200 · Prestissimo ≥ 200 (tellen per minuut)
 const PT_TWORDS = [['prestissimo',208],['presto',184],['vivacissimo',176],['vivace',168],['allegro assai',160],['allegretto',116],['allegro',144],
   ['moderato',114],['andantino',100],['andante',92],['adagietto',74],['adagio',71],['larghetto',63],['larghissimo',30],['largo',50],['lento',52],['grave',36]];
@@ -1408,13 +1408,13 @@ async function ptAddSample(){
 
 /* ---------- passages (per stuk): bibliotheek van stukjes met status, doeltempo en schoon tempo ----------
    it.pas = [{id, naam, from, to, status:'nieuw'|'bezig'|'zit', bpm (laatst geoefend tempo), ok (schoon tempo = hoogste Gelukt),
-              doel, secs, made, last}]; it.pcur = geladen passage. Zoals de setlist van de slimme metronoom. */
+              doel, secs, made, last}]; it.pcur = geladen passage. Zoals de setlist van de metronoom. */
 const ptDaysSince = d => { if (!d) return 999; const a = new Date(d + 'T12:00'), b = new Date(ptToday() + 'T12:00'); return Math.round((b - a) / 864e5); };
 function ptPasCur(){ return ptCur && ptCur.pcur ? (ptCur.pas || []).find(x => x.id === ptCur.pcur) || null : null; }
 function ptPasSame(p){ return p && ptCur && p.from === ptCur.s.from && p.to === ptCur.s.to; }
 const ptPasNm = p => (p.emo ? p.emo + ' ' : '') + p.naam;   // naam met de eigen emoji (alleen als je er een koos)
 function ptPasLabel(){ const p = ptPasCur(); return p ? ptPasNm(p) + ' · m. ' + p.from + '–' + p.to : 'maat ' + ptCur.s.from + '–' + ptCur.s.to; }
-function ptPasStart(p){   // voorgesteld starttempo: na rust iets lager dan je schone tempo (zoals de slimme metronoom)
+function ptPasStart(p){   // voorgesteld starttempo: na rust iets lager dan je schone tempo (zoals de metronoom)
   let b = p.bpm || ptCur.s.bpm; const days = ptDaysSince(p.last);
   if (p.ok && days >= 1 && days < 999){ const v = Math.round(p.ok * (days >= 7 ? .85 : .92)); if (v < b) return { bpm:v, why:(days >= 7 ? '85' : '92') + '% van je schone tempo, want je deed hem ' + days + ' dag' + (days === 1 ? '' : 'en') + ' niet' }; }
   return { bpm:b, why:'' };

@@ -533,3 +533,11 @@ body.oefening header .bar{padding-right:96px}
   body.oefening .vabtn{right:44px}
   body.oefening header .bar{padding-right:74px}
 }
+
+/* ---------- categoriepagina in groepen (v1.36): kopje + één blok met korte rijen ---------- */
+.navgroep{margin:0 0 24px} .navgroep h3{margin:0 0 8px 6px;font-family:inherit;font-size:13px;font-weight:600;color:var(--muted)}
+.navblok{border:1px solid var(--line);border-radius:18px;background:var(--paper);overflow:hidden}
+#catView .navblok .navrow{border:0;border-radius:0;background:transparent;box-shadow:none;transform:none;padding:12px 18px;min-height:44px} #catView .navblok .navrow + .navrow{border-top:1px solid var(--line)}
+#catView .navblok .navrow:hover{background:var(--accent-soft)} #catView .navblok .navrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#catView .navblok .navrow small{font-size:13px;-webkit-line-clamp:1}
+.crumbgroep{padding:9px 12px 3px;font-size:12px;font-weight:600;color:var(--muted)}
