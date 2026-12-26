@@ -18,7 +18,6 @@ const Nav = (function(){
       { route:'partituren', icon:'🗂️', name:'Repertoire', desc:'Je eigen stukken (MusicXML): afspelen met meelopende cursor, passages op tempo oefenen, volledig scherm.' },
       { route:'transcriberen', icon:'✍️', name:'Transcriberen', desc:'Je eigen noteneditor, zoals MuseScore: schrijf op wat je hoort, met akkoordsymbolen, hoor het terug en zet het in Repertoire.' }
     ]},
-    { id:'notities', direct:'notities', name:'Notitieboek', icon:'📔', desc:'Je eigen schrift: vrij typen met opmaak, lijstjes en afbeeldingen.', items:[] },
     { id:'ritme', name:'Ritme', icon:'🥁', desc:'Ritmes lezen, spelen en herkennen, van basis tot polyritmes.', items:[
       { route:'atlas', icon:'📖', name:'Atlas', desc:'Het naslagwerk: alle ritmes per categorie in notenschrift. Bekijk ze, luister ernaar en speel mee.' },
       { route:'tikken', icon:'🥁', name:'Tikken', desc:'Random ritmes van blad spelen of tikken, bijvoorbeeld op je practice pad. In de doorlopende modus komen er steeds nieuwe variaties bij.' },
@@ -56,7 +55,8 @@ const Nav = (function(){
       { route:'akkoorden-blad', icon:'🎹', name:'Akkoorden', desc:'Een akkoord op de balk: welke soort? Major, minor, diminished, 7th- en jazz-akkoorden, ook in omkering.' },
       { route:'akkoordsymbolen', icon:'🔣', name:'Akkoordsymbolen', desc:'Een symbool zoals Dm7, B♭maj7 of G7♭9: tik de tonen aan op het klavier. Voor leadsheets en jazzpiano.' },
       { route:'termen', icon:'🔤', name:'Termen', desc:'Italiaanse en andere muziektermen: tempo, dynamiek, karakter, strijktechniek en meer. Zet er ook zelf nieuwe bij.' }
-    ]}
+    ]},
+    { id:'notities', direct:'notities', name:'Notitieboek', icon:'📔', desc:'Je eigen schrift: vrij typen met opmaak, lijstjes en afbeeldingen.', items:[] }
   ];
   /* Groepen op een categoriepagina (v1.36, wens Julian: "te veel, er moet meer orde in"): [categorie, [[kopje, [[route, korte regel]]]]].
      De volgorde hier bepaalt ook de volgorde in het kruimelmenu en de bibliotheek. Een oefening die hier ontbreekt komt onder "Meer". */
