@@ -5,8 +5,9 @@
    (wens gebruiker: gewoon doortellen 1.7 → 1.8 → 1.9 → 1.10 …; het eerste getal alleen omhoog bij een
    echt grote update, zoals het gedeelde notensysteem). Zelfde nummer in artifact én website. */
 const Versie = (function(){
-  const VERSIE = '1.32';
+  const VERSIE = '1.33';
   const NIEUW = [
+    ['1.33', '26-12', 'Nieuw: 📓 Logboek in Repertoire en in de speler (⋯). Schrijf op wat goed en fout ging en wat je morgen eerst doet; dat staat de volgende keer bovenaan. Ook losse notities, zoeken en je week kopiëren'],
     ['1.32', '26-12', 'Repertoire: een stuk opent altijd als heel stuk en de bovenbalk blijft staan tijdens het spelen; beide aan te passen in ⋯ → Instellingen → Weergave'],
     ['1.31', '26-12', 'Repertoire en bladmuziek opnieuw ingedeeld: één knop voor je oefenblok, rustige balk met ⋯ Meer, grotere noten in Focus, speelbalk onderaan op je telefoon; in Repertoire staan je blokken direct onder elk stuk, met zoeken en naam wijzigen'],
     ['1.30', '23-11', 'Repertoire: in gedraaid volledig scherm (90°) staan de cursor en je aantekeningen/stempels weer op de goede plek; tikken, slepen, vegen en meescrollen volgen de draaiing'],

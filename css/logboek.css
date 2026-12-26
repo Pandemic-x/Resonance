@@ -1,0 +1,32 @@
+/* 📓 Logboek (js/logboek.js) — alleen variabelen */
+#ptView.pt-lib .lbbox{display:flex}
+#ptView.lbopen .lbbox{transform:none;visibility:visible}
+.lbbox{padding:12px 0 0;z-index:70}
+.lbbox .pvhead{padding:0 14px}
+.lbscroll{flex:1;overflow-y:auto;padding:4px 14px 24px;display:flex;flex-direction:column;gap:14px}
+.lbform{display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:14px;background:var(--soft,var(--paper));border:1px solid var(--line)}
+.lbform .ptseg{align-self:flex-start}
+.lbform label{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:start;font-size:13px;color:var(--muted)}
+.lbform label > span{padding-top:9px;line-height:1.2}
+#ptView .lbbox select,#ptView .lbbox input,.lbbox textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.35;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);min-width:0}
+.lbbox textarea{resize:vertical;min-height:38px;field-sizing:content;max-height:220px}
+.lbbox select:focus,.lbbox textarea:focus{outline:none;border-color:var(--accent)}
+.lbnotitie .lboef{display:none !important}
+.lbbtns{display:flex;align-items:center;gap:8px;justify-content:flex-end} .lbbtns #lbMsg{margin-right:auto;font-size:13px}
+.lbbtns .ptsmall,.lbnub .ptsmall{min-height:38px;padding:0 16px}
+.lbbar{display:flex;align-items:center;gap:8px} .lbbar #lbZoek{flex:1;padding:5px 10px} .lbbar #lbCopy{margin-left:auto;white-space:nowrap;font-size:13px}
+.lbitems{display:flex;flex-direction:column;gap:8px}
+.lbdag{font-size:12px;font-weight:700;color:var(--muted);margin-top:6px}
+.lbitem{border:1px solid var(--line);border-radius:14px;padding:8px 8px 10px 12px}
+.lbkop{display:flex;align-items:center;gap:8px}
+.lbkop b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .lbkop small{flex:1;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbkop .pox:first-of-type{margin-left:auto}
+.lbr{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;font-size:14px;line-height:1.4;margin-top:3px} .lbr span{color:var(--muted);font-size:12.5px;padding-top:1px}
+.lbr p,.lbnot{margin:0;white-space:pre-wrap;overflow-wrap:anywhere} .lbnot{font-size:14px;line-height:1.45;margin-top:3px}
+.lbvorig,.lbnu{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);border:1px solid var(--accent)}
+.lbvorig{flex-wrap:wrap} .lbvorig small{flex-basis:100%;color:var(--muted);font-size:12px} .lbvorig b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14.5px}
+.lbnu{margin-bottom:20px;flex-wrap:wrap} .lbnutxt{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px} .lbnutxt small{color:var(--muted);font-size:12.5px} .lbnutxt b{font-size:16px;overflow-wrap:anywhere} .lbnub{display:flex;gap:8px}
+#ptView.pt-inalb .lbnu,#ptView.pt-zoek .lbnu{display:none}
+.lblib{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 16px;box-sizing:border-box;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;flex:none} .lblib:hover{border-color:var(--accent)} .lblib .ico{margin:0}
+#ixMeer #lbBtn::after{content:'Logboek'}
+@media (max-width:560px){ .lblib{width:44px;padding:0;justify-content:center} .lblib span{display:none} }

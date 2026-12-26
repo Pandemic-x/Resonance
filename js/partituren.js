@@ -1295,7 +1295,7 @@ let ptBarT = 0, ptPeek = false, ptPeekT = 0;
 function ptBarWant(){
   const v = $('ptView');
   if (!ptRun || ptFsOn || !ptG.barWeg || ptPeek || ptSel) return false;
-  if (v.classList.contains('pnlopen') || v.classList.contains('pvopen') || v.classList.contains('poopen')) return false;
+  if (v.classList.contains('pnlopen') || v.classList.contains('pvopen') || v.classList.contains('poopen') || v.classList.contains('lbopen')) return false;
   const a = document.activeElement;
   if (a && $('ptHead').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
   if (!$('ptPasName').hidden || !$('ptNotesBox').hidden) return false;
@@ -2040,7 +2040,7 @@ function ptInit(){
   $('ptHead').addEventListener('focusout', () => setTimeout(ptBarAuto, 50));
   let pnlKey = '';
   new MutationObserver(() => {   // 🕹️ / 💬 / 🎬 open of dicht → balk tonen of weer verbergen
-    const c = $('ptView').classList, k = ['pnlopen', 'pvopen', 'poopen'].map(x => c.contains(x) ? 1 : 0).join('');
+    const c = $('ptView').classList, k = ['pnlopen', 'pvopen', 'poopen', 'lbopen'].map(x => c.contains(x) ? 1 : 0).join('');
     if (k !== pnlKey){ pnlKey = k; ptBarAuto(); }
   }).observe($('ptView'), { attributes:true, attributeFilter:['class'] });
   $('ptPaperSel').onchange = () => { ptG.paper = $('ptPaperSel').value; ptSaveG(); ptPaperApply(); }; $('ptFsPaper').onclick = ptPaperNext;

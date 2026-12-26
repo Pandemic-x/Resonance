@@ -69,7 +69,7 @@ function ptLibPieceHTML(it){   // v1.31: blokken direct als knoppen onder het st
   const ps = (it.pas || []).slice().sort((a, b) => a.from - b.from || a.to - b.to), open = ptLibOpenSet.has(it.id), more = ptLibMore === it.id;
   const zit = ps.filter(p => p.status === 'zit').length, pct = ps.length ? Math.round(zit / ps.length * 100) : 0;
   const ic = it.instr && PT_INSTR[it.instr] ? PT_INSTR[it.instr].split(' ')[0] : '🎼';
-  const meta = [it.comp, it.maten ? it.maten + ' maten' : '', ps.length ? zit + ' van ' + ps.length + ' blokken zit erin' : '', it.last ? 'geoefend ' + ptDay(it.last) : 'nieuw'].filter(Boolean).join(' · ');
+  const meta = [it.comp, it.maten ? it.maten + ' maten' : '', ps.length ? zit + ' van ' + ps.length + (ps.length === 1 ? ' blok' : ' blokken') + ' zit erin' : '', it.last ? 'geoefend ' + ptDay(it.last) : 'nieuw'].filter(Boolean).join(' · ');
   let h = `<div class="ptitem ptcard" data-id="${it.id}"><div class="ptcardtop">
     <button class="ptopen" data-id="${it.id}"><span class="ptcic">${ic}</span><span class="ptctxt"><b>${ptEsc(ptNm(it))}</b><small>${ptEsc(meta)}</small></span></button>
     <button class="ptmorebtn${more ? ' on' : ''}" data-more="${it.id}" title="Meer: naam, instrument, album, verwijderen" aria-expanded="${more}">⋯</button></div>`;
