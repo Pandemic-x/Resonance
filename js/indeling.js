@@ -31,9 +31,9 @@
   // regel onder de balk: aanwijzen en naam geven (de menu's zijn dan dicht)
   const sub = mk('div', 'ixsub', 'ixSub'), stop = mk('button', 'ptsmall', 'ptSelStop', 'Stoppen'); stop.hidden = true;
   stop.onclick = () => ptSelCancel();
-  sub.append(g('ptSelHint'), stop, g('ptPasName'), g('ptRound'));
+  sub.append(g('ptSelHint'), stop, g('ptPasName'));
   bar.querySelectorAll('.ptsep, .ptgap').forEach(e => e.remove());
-  bar.append(g('ptPlekBtn'), play, tools, pop, meer);
+  bar.append(g('ptPlekBtn'), g('ptRound'), play, tools, pop, meer);
   bar.after(sub);
   // blokbalk
   const okBox = mk('span', 'ixok'), row = g('ptStrip').querySelector('.ptsrow');

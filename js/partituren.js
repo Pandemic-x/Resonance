@@ -28,7 +28,7 @@ const PT_SRCS = [
 ];
 const PT_UNITS = { h:{ w:2, s:'𝅗𝅥', n:'halve noot' }, q:{ w:4, s:'♩', n:'kwartnoot' }, qd:{ w:8 / 3, s:'♩.', n:'gepunteerde kwart' }, e:{ w:8, s:'♪', n:'achtste' } };
 const PT_GKEY = 'partituren-settings';
-const PT_G_DEF = { cv:2, tempi:true, metro:true, ci:1, inst:'piano', vol:70, cursor:'lijn', zoom:100, follow:true, lineOfs:0, paper:'app', rot:0, fsZoom:1, fsMode:'blad', libF:'alle', hideBar:true, titles:false, fsPages:'' };
+const PT_G_DEF = { cv:2, tempi:true, metro:true, ci:1, inst:'piano', vol:70, cursor:'lijn', zoom:100, follow:true, lineOfs:0, paper:'app', rot:0, fsZoom:1, fsMode:'blad', libF:'alle', barWeg:false, openMet:'heel', titles:false, fsPages:'' };
 const PT_NONAME = /^\s*(untitled( score)?|title|titel|zonder titel|score)?\s*$/i;   // lege standaardtitels uit MuseScore
 const ptFileNm = n => { const t = String(n || '').replace(/[-_]+/g, ' ').trim(); return (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 70); };
 const ptNm = it => it.titel || ptFileNm(it.naam);
@@ -1294,7 +1294,7 @@ function ptPlayUI(){
 let ptBarT = 0, ptPeek = false, ptPeekT = 0;
 function ptBarWant(){
   const v = $('ptView');
-  if (!ptRun || ptFsOn || ptG.hideBar === false || ptPeek || ptSel) return false;
+  if (!ptRun || ptFsOn || !ptG.barWeg || ptPeek || ptSel) return false;
   if (v.classList.contains('pnlopen') || v.classList.contains('pvopen') || v.classList.contains('poopen')) return false;
   const a = document.activeElement;
   if (a && $('ptHead').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return false;
@@ -1370,6 +1370,7 @@ async function ptOpen(id, pasId){
   it.maten = ptMeasures.length; it.last = ptToday();
   let startWhy = '';
   const pp = pasId ? it.pas.find(x => x.id === pasId) : null;
+  if (!pp && ptG.openMet !== 'laatst'){ it.pcur = null; s.from = ptMinM(); s.to = ptMaxM(); s.focus = false; }   // stuk openen = altijd het hele stuk (v1.32, wens Julian)
   if (pp){   // passage openen = meteen in Focus (alleen die maten tekenen: snel)
     it.pcur = pp.id; s.from = pp.from; s.to = pp.to; s.focus = true;
     const st = ptPasStart(pp); s.bpm = Math.max(20, Math.min(300, st.bpm));
@@ -2017,8 +2018,9 @@ function ptInit(){
   $('ptFollowBtn').onclick = e => { e.currentTarget.blur(); ptG.follow = ptG.follow === false; ptSaveG(); ptFollowUI(); };
   $('ptFsFollow').onclick = e => { e.currentTarget.blur(); ptG.follow = ptG.follow === false; ptSaveG(); ptFollowUI(); };
   // bovenbalk die wegschuift tijdens het spelen
-  $('ptHideBar').checked = ptG.hideBar !== false;
-  $('ptHideBar').onchange = () => { ptG.hideBar = $('ptHideBar').checked; ptSaveG(); ptBarAuto(); };
+  $('ptHideBar').checked = !!ptG.barWeg;   // v1.32: balk blijft standaard staan (oude sleutel hideBar vervalt)
+  $('ptOpenMet').value = ptG.openMet === 'laatst' ? 'laatst' : 'heel'; $('ptOpenMet').onchange = () => { ptG.openMet = $('ptOpenMet').value; ptSaveG(); };
+  $('ptHideBar').onchange = () => { ptG.barWeg = $('ptHideBar').checked; ptSaveG(); ptBarAuto(); };
   $('ptFabPlay').onclick = e => { e.currentTarget.blur(); ptToggle(); };
   $('ptFabBar').onclick = e => { e.currentTarget.blur(); ptBarPeek(true); ptBarPeek(false); clearTimeout(ptPeekT); ptPeekT = setTimeout(() => { ptPeek = false; ptBarAuto(); }, 4000); };
   $('ptInfoBtn').onclick = e => {

@@ -40,8 +40,11 @@
 /* ---- regel onder de balk ---- */
 .ixsub{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
 .ixsub > :not([hidden]):not(:empty){margin-top:6px}
-.ixsub .ptround{width:auto}
-.ixsub .ptround:empty{display:none}
+/* ronde/maat tijdens het spelen: vaste plek, zodat er niets verspringt; alleen als er ruimte is */
+.ptone .ptround{flex:none;width:185px;font-size:12px}
+@media (max-width:1240px){.ptone .ptround{display:none}}
+/* zwevende pauzeknop alleen als de balk echt weg is */
+#ptView:not(.pt-hidebar) .ptfab{display:none}
 /* ---- blokbalk ---- */
 .pthead .ptstrip{background:var(--soft,var(--paper));padding:6px 10px}
 .ptsrow .ptsk:first-child{display:none}
