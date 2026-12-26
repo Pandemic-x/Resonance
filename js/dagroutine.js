@@ -337,7 +337,7 @@ const Dagroutine = (function(){
       + '<div class="drtop"><div><h2>▶ Dagroutine</h2><p class="muted">Gehoor en theorie, elke dag een beetje.</p></div><div class="drstreak"><b>' + r + '</b><small>' + (r === 1 ? 'dag' : 'dagen') + ' op rij</small></div></div>'
       + (vd && vd.klaar ? '<p class="drgedaan">✓ Vandaag al gedaan (' + vd.min + ' min). Nog een keer mag altijd.</p>' : '')
       + '<section class="rpanel"><div class="rlabel">Stand</div>' + seg('drStand', [['kern', 'Kern + roulerend'], ['focus', 'Focus'], ['programma', 'Programma']], S.stand)
-      + '<div id="drFocusBox"' + (S.stand === 'focus' ? '' : ' hidden') + '><label class="drlbl">Focus op <select id="drFocusCat">' + Nav.NAV.filter(c => c.id !== 'bladmuziek').map(c => '<option value="' + c.id + '"' + (S.focus.cat === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select></label>'
+      + '<div id="drFocusBox"' + (S.stand === 'focus' ? '' : ' hidden') + '><label class="drlbl">Focus op <select id="drFocusCat">' + Nav.NAV.filter(c => c.id !== 'bladmuziek' && c.items.length).map(c => '<option value="' + c.id + '"' + (S.focus.cat === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select></label>'
       + '<span class="muted drklein">' + (S.focus.lijst.length ? 'Eigen lijst: ' + S.focus.lijst.map(naam).join(', ') + ' (aanpassen bij Mijn routine)' : 'Of maak een eigen lijst bij Mijn routine.') + '</span></div>'
       + '<p class="muted drklein">' + { kern:'Elke dag de kern (relatief gehoor) + een wisselend accent; over 7 routines komt alles langs.', focus:'Elke dag de kern + oefeningen uit één onderdeel, voor een periode waarin je ergens extra op wilt letten.', programma:'De app kiest op basis van je statistieken: één zwakte per dag, aangevuld met wat je lang niet hebt geoefend.' }[S.stand] + '</p>'
       + '<div class="rlabel">Duur</div>' + seg('drDuur', [[10, '10 min'], [20, '20 min'], [30, '30 min']], S.duur)
@@ -363,7 +363,7 @@ const Dagroutine = (function(){
   /* ---------- Mijn routine ---------- */
   function chipLijst(ids, wijzig){
     return '<div class="drchips">' + ids.map((id, i) => '<span class="drchip">' + esc(naam(id)) + '<button type="button" data-x="' + i + '" title="Weghalen">×</button></span>').join('')
-      + '<select class="dradd"><option value="">+ toevoegen</option>' + Nav.NAV.filter(c => c.id !== 'bladmuziek').map(c => '<optgroup label="' + esc(c.name) + '">' + items().filter(x => x.cat === c.id && !ids.includes(x.id)).map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') + '</optgroup>').join('') + '</select></div>';
+      + '<select class="dradd"><option value="">+ toevoegen</option>' + Nav.NAV.filter(c => c.id !== 'bladmuziek' && c.items.length).map(c => '<optgroup label="' + esc(c.name) + '">' + items().filter(x => x.cat === c.id && !ids.includes(x.id)).map(x => '<option value="' + x.id + '">' + esc(x.name) + '</option>').join('') + '</optgroup>').join('') + '</select></div>';
   }
   function koppel(box, get, set){
     box.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { const l = get().slice(); l.splice(+b.dataset.x, 1); set(l); });

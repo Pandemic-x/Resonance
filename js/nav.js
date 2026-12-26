@@ -18,6 +18,7 @@ const Nav = (function(){
       { route:'partituren', icon:'🗂️', name:'Repertoire', desc:'Je eigen stukken (MusicXML): afspelen met meelopende cursor, passages op tempo oefenen, volledig scherm.' },
       { route:'transcriberen', icon:'✍️', name:'Transcriberen', desc:'Je eigen noteneditor, zoals MuseScore: schrijf op wat je hoort, met akkoordsymbolen, hoor het terug en zet het in Repertoire.' }
     ]},
+    { id:'notities', direct:'notities', name:'Notitieboek', icon:'📔', desc:'Je eigen schrift: vrij typen met opmaak, lijstjes en afbeeldingen.', items:[] },
     { id:'ritme', name:'Ritme', icon:'🥁', desc:'Ritmes lezen, spelen en herkennen, van basis tot polyritmes.', items:[
       { route:'atlas', icon:'📖', name:'Atlas', desc:'Het naslagwerk: alle ritmes per categorie in notenschrift. Bekijk ze, luister ernaar en speel mee.' },
       { route:'tikken', icon:'🥁', name:'Tikken', desc:'Random ritmes van blad spelen of tikken, bijvoorbeeld op je practice pad. In de doorlopende modus komen er steeds nieuwe variaties bij.' },

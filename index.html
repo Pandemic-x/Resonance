@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="css/aantekeningen.css">
 <link rel="stylesheet" href="css/indeling.css">
 <link rel="stylesheet" href="css/logboek.css">
+<link rel="stylesheet" href="css/notitieboek.css">
 <link rel="stylesheet" href="css/intonatie.css">
 <link rel="stylesheet" href="css/harmonie.css">
 <link rel="stylesheet" href="css/ritmetrainer.css">
@@ -173,7 +174,7 @@
     </div>
   </section>
   <section class="rpanel">
-    <div class="sechead"><h2>💾 Je gegevens</h2><p>Alles staat alleen in deze browser: je voortgang en instellingen, en in Repertoire je stukken met passages, aantekeningen, gesprekken met Claude en opnames. Maak af en toe een back-up en bewaar het bestand ergens veilig (bijvoorbeeld in je cloudopslag). Op een ander apparaat of na het wissen zet je hem terug met 📂 Terugzetten uit bestand.</p></div>
+    <div class="sechead"><h2>💾 Je gegevens</h2><p>Alles staat alleen in deze browser: je voortgang en instellingen, en in Repertoire je stukken met passages, aantekeningen, gesprekken met Claude en opnames, plus de bladen van je Notitieboek. Maak af en toe een back-up en bewaar het bestand ergens veilig (bijvoorbeeld in je cloudopslag). Op een ander apparaat of na het wissen zet je hem terug met 📂 Terugzetten uit bestand.</p></div>
     <div class="ropts">
       <button id="bkSave" class="primary" hidden>💾 Back-up opslaan als bestand</button>
       <button id="bkLoad">📂 Terugzetten uit bestand</button>
@@ -1503,6 +1504,7 @@
   </section>
 </div>
 
+<div id="nbView" class="view"></div>
 <div id="trView" class="view tr-lib">
   <section class="rpanel">
     <div class="sechead pnlrow trhead"><h2>✍️ Transcriberen</h2><details class="uitleg"><summary>Uitleg en toetsen</summary><p>Je eigen noteneditor, zoals MuseScore: schrijf een melodie uit die je hoort of in je hoofd hebt, hoor hem meteen terug en zet hem met één klik in <b>Repertoire</b> om hem daar te oefenen (cursor, passages, metronoom). Druk op <b>N</b> (of ✎ Invoeren) en typ de noten met <b>A–G</b>; de voortekening telt vanzelf mee en de app kiest het octaaf het dichtst bij de vorige noot. De nootwaarde kies je met de cijfers zoals in MuseScore: <b>2</b> = 1/32, <b>3</b> = 1/16, <b>4</b> = 1/8, <b>5</b> = 1/4, <b>6</b> = 1/2, <b>7</b> = 1/1, <b>.</b> = punt, <b>0</b> = rust. Een noot die niet meer in de maat past, wordt vanzelf gesplitst en overgebonden; lege tellen worden rusten. <b>Shift+letter</b> zet een toon bij het akkoord, <b>Alt+2–8</b> een interval erboven. <b>↑ ↓</b> = halve toon, <b>Ctrl+↑ ↓</b> = octaaf, <b>+ − =</b> = ♯ ♭ ♮, <b>T</b> = overbinden, <b>R</b> = herhalen, <b>← →</b> = vorige/volgende (Ctrl = hele maat), <b>Alt+↑ ↓</b> = naar de bovenste/onderste balk van de pianobalk (of klik op die balk), <b>Delete</b> = rust, <b>Backspace</b> = in de invoerstand een stap terug. <b>K</b> = akkoordsymbool (zoals Am7, B♭maj7, F♯m7♭5, G7/B): <b>Spatie</b> = naar de volgende tel, <b>Tab</b> = volgende maat, <b>Enter</b> = klaar; klik op een akkoordsymbool om het te veranderen. Ook met de muis: klik in de invoerstand op de balk om daar een noot te zetten, of tik op het klavier. <b>Ctrl+Z</b> / <b>Ctrl+Y</b> = ongedaan maken / opnieuw, <kbd data-key="luister"></kbd> = afspelen/stop (vanaf de gekozen noot), <kbd data-key="metronoom"></kbd> = metronoom aan/uit, <b>Esc</b> = klaar met invoeren / stop. Alles wordt op dit apparaat bewaard en gaat mee in de back-up.</p></details><div class="ropts pnlkey"><button class="pnlbtn">🕹️ Instellingen</button></div></div>
@@ -1822,6 +1824,7 @@
 <script src="js/plekken.js"></script>
 <script src="js/indeling.js"></script>
 <script src="js/logboek.js"></script>
+<script src="js/notitieboek.js"></script>
 <script src="js/printen.js"></script>
 <script src="js/aantekeningen.js"></script>
 <script src="js/vraag.js"></script>

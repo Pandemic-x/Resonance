@@ -93,7 +93,8 @@
   async function backupText(){
     let stukken = [];
     try { if (typeof PtDB !== 'undefined') stukken = (await PtDB.all()) || []; } catch(e){}
-    return JSON.stringify({ app:'complete-ear-trainer', v:2, datum:new Date().toLocaleDateString('sv'), data:allData(), stukken });
+    let notities; try { await nbFlush(); notities = await NbDB.all(); } catch(e){}   // Notitieboek; niet te lezen = veld weglaten
+    return JSON.stringify({ app:'complete-ear-trainer', v:2, datum:new Date().toLocaleDateString('sv'), data:allData(), stukken, notities });
   }
   const bkCount = n => n ? ' (met ' + n + (n === 1 ? ' stuk' : ' stukken') + ' uit Repertoire)' : '';
   $('bkCopy').onclick = async () => {
@@ -138,6 +139,10 @@
     if (Array.isArray(o.stukken) && typeof PtDB !== 'undefined'){
       try { await PtDB.replaceAll(o.stukken.filter(s => s && s.id)); }
       catch(e){ return msg('Je instellingen zijn hersteld, maar de stukken van Repertoire niet (opslag werkt niet in deze browser).', true); }
+    }
+    if (Array.isArray(o.notities)){
+      try { await NbDB.replaceAll(o.notities.filter(b => b && b.id)); }
+      catch(e){ return msg('Alles is hersteld, behalve je Notitieboek (opslag werkt niet in deze browser).', true); }
     }
     msg('✓ Hersteld' + bkCount(Array.isArray(o.stukken) ? o.stukken.length : 0) + '. De app laadt opnieuw…');
     setTimeout(() => location.reload(), 900);

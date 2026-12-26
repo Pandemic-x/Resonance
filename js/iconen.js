@@ -70,7 +70,7 @@ const Icon = (() => {
   };
   // emoji → icoon (variatieteken U+FE0F mag erachter staan)
   const MAP = {
-    '📓':'book', '📁':'folder', '🖨':'print', '✏':'pen',
+    '📓':'book', '📔':'pen', '📁':'folder', '🖨':'print', '✏':'pen',
     '🕹':'sliders', '⚙':'gear', '📊':'chart', '🎼':'score', '🎶':'music', '🎵':'note', '🗂':'folder',
     '🎹':'piano', '🔊':'volume', '🤫':'mute', '🎯':'target', '📚':'library', '📖':'book', '🪜':'steps',
     '✅':'checkc', '🥁':'drum', '🌓':'contrast', '💾':'save', '🎬':'video', '📂':'folder', '📐':'interval',

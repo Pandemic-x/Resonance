@@ -43,7 +43,8 @@ const Sync = (function(){
   async function pakket(){
     let stukken = [];
     try { if (typeof PtDB !== 'undefined') stukken = (await PtDB.all()) || []; } catch(e){}
-    return { app:'complete-ear-trainer', v:2, datum:new Date().toLocaleDateString('sv'), data:lsData(), stukken };
+    let notities; try { await nbFlush(); notities = (await NbDB.all()) || []; } catch(e){}   // niet te lezen = weglaten, dan blijft het op het andere apparaat staan
+    return { app:'complete-ear-trainer', v:2, datum:new Date().toLocaleDateString('sv'), data:lsData(), stukken, notities };
   }
   function apparaat(){
     const u = navigator.userAgent;
@@ -93,6 +94,7 @@ const Sync = (function(){
     Object.entries(keep).forEach(([k, v]) => oSet.call(ls, k, v));
     Object.entries(o.data).forEach(([k, v]) => { if (!skip(k)) oSet.call(ls, k, v); });
     if (Array.isArray(o.stukken) && typeof PtDB !== 'undefined') await PtDB.replaceAll(o.stukken.filter(s => s && s.id));
+    if (Array.isArray(o.notities)) await NbDB.replaceAll(o.notities.filter(b => b && b.id));
     oRem.call(ls, PTD);
     setMeta({ id:row.id, ls:lsHash(), h:hash(JSON.stringify(await pakket())), size:row.grootte });
     dirty = false; dirtyAtStart = false;
@@ -242,6 +244,10 @@ const Sync = (function(){
     // Repertoire-wijzigingen (IndexedDB) ook als wijziging tellen
     if (typeof PtDB !== 'undefined') ['put', 'del', 'replaceAll'].forEach(f => {
       const o = PtDB[f]; PtDB[f] = function(){ try { oSet.call(ls, PTD, '1'); } catch(e){} markDirty(); return o.apply(this, arguments); };
+    });
+    // Notitieboek (eigen IndexedDB) ook
+    if (typeof NbDB !== 'undefined') ['put', 'del', 'replaceAll'].forEach(f => {
+      const o = NbDB[f]; NbDB[f] = function(){ try { oSet.call(ls, PTD, '1'); } catch(e){} markDirty(); return o.apply(this, arguments); };
     });
     let gestart = false;
     client.auth.onAuthStateChange((ev, session) => {

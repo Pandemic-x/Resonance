@@ -72,7 +72,7 @@ const Bib = (function(){
     };
   }
   function chips(){
-    const c = [['alles', 'Alles'], ['fav', '⭐ Favorieten']].concat(Nav.NAV.map(x => [x.id, x.icon + ' ' + x.name]));
+    const c = [['alles', 'Alles'], ['fav', '⭐ Favorieten']].concat(Nav.NAV.filter(x => x.items.length).map(x => [x.id, x.icon + ' ' + x.name]));
     const box = document.getElementById('libChips');
     box.innerHTML = c.map(([id, n]) => '<button type="button" class="libchip' + (filter === id ? ' on' : '') + '" data-f="' + id + '">' + esc(n) + '</button>').join('');
     box.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; sel = 0; chips(); lijst(); document.getElementById('libQ').focus(); });
