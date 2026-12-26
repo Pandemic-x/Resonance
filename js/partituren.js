@@ -29,6 +29,9 @@ const PT_SRCS = [
 const PT_UNITS = { h:{ w:2, s:'𝅗𝅥', n:'halve noot' }, q:{ w:4, s:'♩', n:'kwartnoot' }, qd:{ w:8 / 3, s:'♩.', n:'gepunteerde kwart' }, e:{ w:8, s:'♪', n:'achtste' } };
 const PT_GKEY = 'partituren-settings';
 const PT_G_DEF = { cv:2, tempi:true, metro:true, ci:1, inst:'piano', vol:70, cursor:'lijn', zoom:100, follow:true, lineOfs:0, paper:'app', rot:0, fsZoom:1, fsMode:'blad', libF:'alle', hideBar:true, titles:false, fsPages:'' };
+const PT_NONAME = /^\s*(untitled( score)?|title|titel|zonder titel|score)?\s*$/i;   // lege standaardtitels uit MuseScore
+const ptFileNm = n => { const t = String(n || '').replace(/[-_]+/g, ' ').trim(); return (t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 70); };
+const ptNm = it => it.titel || ptFileNm(it.naam);
 const PT_STATUS = { nieuw:{ i:'🆕', n:'Nieuw' }, bezig:{ i:'🔨', n:'Bezig' }, zit:{ i:'✅', n:'Zit erin' } };
 const PT_INSTR = { viool:'🎻 Viool', piano:'🎹 Piano', overig:'🎼 Overig' };
 const PT_SAMPLE = `<?xml version="1.0" encoding="UTF-8"?>
@@ -679,7 +682,7 @@ function ptReadMeta(it){   // maten, balken, maatsoorten, titel uit OSMD
   ptMeasures = (sh.SourceMeasures || []).map((m, i) => (typeof m.MeasureNumber === 'number' ? m.MeasureNumber : i + 1));
   ptBeats = (sh.SourceMeasures || []).map(m => { let num = 4, den = 4; try { const ts = m.ActiveTimeSignature; if (ts){ num = ts.Numerator || num; den = ts.Denominator || den; } } catch(e){} return [num, den]; });
   try { ptStaves = sh.Staves ? sh.Staves.length : 1; } catch(e){ ptStaves = 1; }
-  try { if (!it.titel && sh.TitleString) it.titel = sh.TitleString; if (!it.comp && sh.ComposerString) it.comp = sh.ComposerString; } catch(e){}
+  try { if (!it.titel && sh.TitleString && !PT_NONAME.test(sh.TitleString)) it.titel = sh.TitleString; if (!it.comp && sh.ComposerString) it.comp = sh.ComposerString; } catch(e){}
 }
 const ptTlPack = () => ({ steps:ptSteps.map(s => ({ w:s.w, dt:s.dt, mi:s.mi, mn:s.mn, notes:s.notes.map(x => ({ m:x.m, d:x.d, st:x.st })) })), measures:ptMeasures, beats:ptBeats, staves:ptStaves, tempo3:ptTempo || [], orn:ptOrn || [] });
 function ptTlApply(tl){
@@ -769,9 +772,10 @@ function ptDim(a, b){
 function ptSelUI(){
   const on = !!ptSel, h = $('ptSelHint');
   $('ptSelBtn').classList.toggle('on', on);
-  $('ptSelBtn').textContent = on ? '✕' : '⬚'; $('ptSelBtn').title = on ? 'Stop met selecteren' : 'Selecteer passage: klik daarna op de eerste en de laatste maat';
+  $('ptSelBtn').textContent = on ? '✕ Stoppen' : '⬚ Aanwijzen in de noten'; $('ptSelBtn').title = on ? 'Stop met selecteren' : 'Selecteer passage: klik daarna op de eerste en de laatste maat';
   h.hidden = !on; h.textContent = !on ? '' : ptSel.phase === 'start' ? 'Klik op de eerste maat…' : 'Klik op de laatste maat… (nu vanaf maat ' + ptSel.a + ')';
   $('ptSheet').classList.toggle('ptselecting', on);
+  if ($('ptSelStop')) $('ptSelStop').hidden = !on;
 }
 function ptSelCancel(){ ptSel = null; ptDim(); ptSelUI(); }
 function ptSelClick(i){
@@ -791,12 +795,14 @@ function ptSelClick(i){
 const ptCK = (id, k) => id + '|' + PT_CV + '|' + k;
 const ptActive = () => ptSrc === 'cache' ? $('ptCacheView') : $('ptOsmdHost');
 let ptPrintDims = null;   // tijdens printen (js/printen.js): A4-bladzijden {pw, ph}
+/* Focus op een breed scherm: noten 35% groter dan de gewone zoom (v1.31) */
+const ptFz = () => ptCur && ptCur.s && ptCur.s.focus && !ptFsOn && !ptPrintDims && $('ptSheet').clientWidth >= 900 ? 1.35 : 1;
 const ptPaged = () => !!ptPrintDims || (ptFsOn && ptG.fsMode !== 'door');   // volledig scherm met bladzijden (anders doorlopend = de gewone tekening)
 function ptKey(){
   const s = ptCur.s, range = s.focus ? s.from + '-' + s.to : 'all';
   const t = (ptG.titles ? 't' : 'n') + (s.show != null && s.show !== 'alle' ? 'p' + s.show : '');
   if (ptPaged()){ const d = ptFsDims(); return ['fs2', d.pw, d.ph, t, range].join('|'); }
-  return ['e2' + t, Math.round(((ptFsOn ? ptWNorm : $('ptSheet').clientWidth) || 800) / 40) * 40, ptG.zoom, range].join('|');
+  return ['e2' + t, Math.round(((ptFsOn ? ptWNorm : $('ptSheet').clientWidth) || 800) / 40) * 40, Math.round(ptG.zoom * ptFz()), range].join('|');
 }
 function ptEl(n){
   try { const r = ptOsmd.EngravingRules || ptOsmd.rules; const g = r && r.GNote ? r.GNote(n) : null; return g && g.getSVGGElement ? g.getSVGGElement() : null; }
@@ -896,7 +902,7 @@ async function ptShowSheet(){
     ptApplyShow();
     const sh = $('ptSheet');
     sh.style.transform = ''; sh.style.width = paged ? d.pw + 'px' : ptFsOn ? (ptWNorm || 1000) + 'px' : '';
-    ptOsmd.zoom = paged ? 1 : ptG.zoom / 100;
+    ptOsmd.zoom = paged ? 1 : ptG.zoom * ptFz() / 100;
     ptOsmd.render();
     if (paged) ptJustify();
   } catch(e){ ptMsg('✗ Tekenen mislukt: ' + ptEsc(e.message || e), 'bad'); return; }
@@ -1123,13 +1129,13 @@ function ptFollowStep(i){   // meescrollen/omslaan op basis van de regel van de 
   }
   const sh = $('ptSheet'), sr = sh.getBoundingClientRect(), sc = sh.offsetWidth ? sr.width / sh.offsetWidth : 1;
   const top = sr.top + (L.t - 12) * sc, bot = sr.top + (L.b + 12) * sc;
-  const H = window.innerHeight, hh = ptHeadH();
+  const H = window.innerHeight - ptDockH(), hh = ptHeadH();
   if ((top < hh + 20 || bot > H - 50) && Date.now() - ptLastScroll > 500){ ptLastScroll = Date.now(); window.scrollBy({ top:top - Math.max(hh + 20, Math.min(200, H * .28)), behavior:'smooth' }); }
 }
 function ptFollow(g){
   if (!g || !g.getBoundingClientRect || ptG.follow === false) return;
   if (ptFsOn){ ptFsFollow(g); return; }
-  const r = g.getBoundingClientRect(), H = window.innerHeight, hh = ptHeadH();
+  const r = g.getBoundingClientRect(), H = window.innerHeight - ptDockH(), hh = ptHeadH();
   if ((r.top < hh + 20 || r.bottom > H - 60) && Date.now() - ptLastScroll > 600){
     ptLastScroll = Date.now();
     window.scrollBy({ top:r.top - Math.max(hh + 20, Math.min(220, H * .3)), behavior:'smooth' });
@@ -1310,6 +1316,7 @@ function ptBarPeek(on){
   if (on){ ptPeek = true; ptBarAuto(); return; }
   ptPeekT = setTimeout(() => { ptPeek = false; ptBarAuto(); }, 1200);
 }
+function ptDockH(){ const d = $('ptDock'); return d && !ptFsOn ? d.offsetHeight : 0; }   // speelbalk onderaan (telefoon)
 function ptHeadH(){   // hoeveel van de bovenkant van het scherm de balk nu bedekt (0 als hij weg is)
   const h = $('ptHead'); if (!h || ptFsOn || $('ptView').classList.contains('pt-hidebar')) return 0;
   const r = h.getBoundingClientRect(); return Math.max(0, r.bottom);
@@ -1339,7 +1346,7 @@ async function ptOpen(id, pasId){
   ptSel = null; ptSelUI();
   ptCur = it; ptShow('play');
   ptStaffNames = []; ptPartOf = []; ptParts = []; ptPartsLoad(it);
-  $('ptTitle').textContent = it.titel || it.naam; $('ptSub').textContent = it.comp || '';
+  $('ptTitle').textContent = ptNm(it); $('ptSub').textContent = it.comp || '';
   $('ptCacheView').innerHTML = ''; $('ptCacheView').hidden = true; ptEls = []; ptSrc = '';
   if (ptOsmdFor !== it.id) $('ptOsmdHost').hidden = true;
   ptMsg('Openen…', 'busy');
@@ -1355,7 +1362,7 @@ async function ptOpen(id, pasId){
     if (!(await ptEnsureOsmd()) || ptCur !== it) return;
     PtDB.cput(ptCK(it.id, 'tl'), ptTlPack());
   }
-  const s = it.s = Object.assign({ bpm:72, unit:ptDefUnit(), from:ptMinM(), to:Math.min(ptMaxM(), ptMinM() + 3), focus:false, loop:true, inc:0, max:0, hands:'beide', stap:4, solo:0, klank:'auto', mix:{} }, it.s || {});
+  const s = it.s = Object.assign({ bpm:72, unit:ptDefUnit(), from:ptMinM(), to:ptMaxM(), focus:false, loop:true, inc:0, max:0, hands:'beide', stap:4, solo:0, klank:'auto', mix:{} }, it.s || {});
   if (!Array.isArray(it.pas)) it.pas = [];
   if (it.pcur && !it.pas.some(x => x.id === it.pcur)) it.pcur = null;
   if (!PT_UNITS[s.unit]) s.unit = 'q';
@@ -1368,7 +1375,7 @@ async function ptOpen(id, pasId){
     const st = ptPasStart(pp); s.bpm = Math.max(20, Math.min(300, st.bpm));
     if (st.why) startWhy = 'Starttempo ' + PT_UNITS[s.unit].s + ' = ' + s.bpm + ': ' + st.why + '.';
   }
-  $('ptTitle').textContent = it.titel || it.naam; $('ptSub').textContent = [it.comp, it.maten + ' maten'].filter(Boolean).join(' · ');
+  $('ptTitle').textContent = ptNm(it); $('ptSub').textContent = [it.comp, it.maten + ' maten'].filter(Boolean).join(' · ');
   if (typeof ptAlbOnOpen === 'function') ptAlbOnOpen();   // geopend vanuit een album: ‹ › en "📁 naam · 3/24"
   ptSyncUI(); ptPasUI(); ptPaperApply();
   PtDB.put(it);
@@ -1763,6 +1770,7 @@ function ptPrio(p){   // zoals het slimme voorstel van de metronoom: lang gelede
 /* ---------- schermen ---------- */
 function ptShow(mode){ const v = $('ptView'); v.classList.toggle('pt-lib', mode === 'lib'); v.classList.toggle('pt-play', mode === 'play'); document.body.classList.toggle('ptplaymode', mode === 'play'); if (mode !== 'play') v.classList.remove('pt-uitleg', 'pt-hidebar'); }
 function ptLibMsg(html, cls){ const el = $('ptLibMsg'); if (el){ el.innerHTML = html || ''; el.className = 'ptmsg' + (cls ? ' ' + cls : ''); } }
+let ptLibQ = '';   // zoekveld in Repertoire
 async function ptRenderList(){
   ptList = (await PtDB.all()) || [];
   ptList.sort((a, b) => (b.last || b.made || '').localeCompare(a.last || a.made || ''));
@@ -1771,7 +1779,12 @@ async function ptRenderList(){
   ptList.forEach(it => (it.pas || []).forEach(p => all.push({ it, p, x:ptPrio(p) })));
   all.sort((a, b) => b.x - a.x);
   const top = all.slice(0, 3);
-  $('ptToday').innerHTML = top.length ? '<div class="rlabel">Vandaag oefenen</div><div class="pttodaylist">' + top.map(o => `<button class="pttodayb" data-id="${o.it.id}" data-p="${o.p.id}"><span>${PT_STATUS[o.p.status].i}</span><b>${ptEsc(ptPasNm(o.p))}</b><small>${ptEsc((o.it.titel || o.it.naam) + ' · ' + ptPasMeta(o.p))}</small></button>`).join('') + '</div>' : '';
+  ptList.forEach(it => { if (it.titel && PT_NONAME.test(it.titel)) it.titel = ''; });
+  $('ptToday').innerHTML = top.length ? '<div class="rlabel">Vandaag oefenen</div><div class="pttodaylist">' + top.map(o => {
+    const pct = o.p.doel ? Math.min(100, Math.round((o.p.ok || 0) / o.p.doel * 100)) : 0;
+    return `<button class="pttodayb" data-id="${o.it.id}" data-p="${o.p.id}"><small>${ptEsc(ptNm(o.it))}</small><b>${ptEsc(ptPasNm(o.p))}</b><small>${ptEsc(ptPasMeta(o.p))}</small>${o.p.doel ? `<i class="ptbar1" title="Schoon tempo: ${pct}% van je doel"><i style="width:${pct}%"></i></i>` : ''}<span class="ptgo">▶</span></button>`;
+  }).join('') + '</div>' : '';
+  $('ptView').classList.toggle('pt-empty', !ptList.length); $('ptView').classList.toggle('pt-zoek', !!ptLibQ.trim());
   $('ptToday').querySelectorAll('.pttodayb').forEach(b => b.onclick = () => ptOpen(b.dataset.id, b.dataset.p));
   // filter op instrument
   const has = k => ptList.some(it => (it.instr || '') === k);
@@ -1779,7 +1792,8 @@ async function ptRenderList(){
   if (!F.some(f => f[0] === ptG.libF)) ptG.libF = 'alle';
   $('ptFilter').innerHTML = F.length > 2 ? F.map(f => `<button class="ptfchip${ptG.libF === f[0] ? ' on' : ''}" data-f="${f[0]}">${f[1]}</button>`).join('') : '';
   $('ptFilter').querySelectorAll('.ptfchip').forEach(b => b.onclick = () => { ptG.libF = b.dataset.f; ptSaveG(); ptRenderList(); });
-  const shown = ptList.filter(it => ptG.libF === 'alle' || (it.instr || '') === ptG.libF);
+  const q = ptLibQ.trim().toLowerCase();
+  const shown = ptList.filter(it => (ptG.libF === 'alle' || (it.instr || '') === ptG.libF) && (!q || [ptNm(it), it.comp, it.naam].concat((it.pas || []).map(p => p.naam)).join(' ').toLowerCase().includes(q)));
   ptLibRender(shown);   // albums + stukken + passages (js/albums.js)
   if (!PtDB.ok()) ptLibMsg('Let op: opslaan lukt niet in deze browser; je stukken blijven alleen staan tot je de pagina sluit.', 'muted');
 }
@@ -1858,6 +1872,12 @@ function ptSetFocus(on){
   ptCur.s.focus = !!on; $('ptFocus').checked = !!on; ptSaveCur(); ptFsBlkUI();
   const was = !!ptRun; ptStop(); ptRedraw().then(() => { if (was) ptPlay(); });
 }
+function ptWhole(){   // hele stuk: blok loslaten en Focus uit
+  const s = ptCur.s, foc = s.focus, was = !!ptRun; ptStop();
+  ptCur.pcur = null; s.focus = false; $('ptFocus').checked = false;
+  ptSetBlock(ptMinM(), ptMaxM(), false); ptSaveCur(); ptPasUI();
+  return (foc ? ptRedraw() : Promise.resolve()).then(() => { if (was) ptPlay(); });
+}
 function ptSetBlock(a, b, reRender){
   const s = ptCur.s;
   a = Math.max(ptMinM(), Math.min(ptMaxM(), Math.round(a))); b = Math.max(a, Math.min(ptMaxM(), Math.round(b)));
@@ -1894,7 +1914,7 @@ function ptInit(){
   if ($('ptTempi')) $('ptTempi').onchange = () => { ptG.tempi = $('ptTempi').checked; ptSaveG(); if (ptRun){ const pr = ptPausedAt; ptPause(); ptPlay(true); } };
   $('ptFrom').onchange = () => ptSetBlock(+$('ptFrom').value, Math.max(+$('ptFrom').value, +$('ptTo').value));
   $('ptTo').onchange = () => ptSetBlock(Math.min(+$('ptFrom').value, +$('ptTo').value), +$('ptTo').value);
-  $('ptAll').onclick = () => ptSetBlock(ptMinM(), ptMaxM());
+  $('ptAll').onclick = ptWhole;
   $('ptFocus').onchange = () => ptSetFocus($('ptFocus').checked);
   $('ptFsFocus').onclick = e => { e.currentTarget.blur(); ptSetFocus(!ptCur.s.focus); };
   $('ptFsFrom').onchange = () => { const a = +$('ptFsFrom').value; ptSetBlock(a, Math.max(a, +$('ptFsTo').value)); };

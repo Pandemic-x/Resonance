@@ -47,6 +47,7 @@ const Icon = (() => {
     dot:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
     shuffle:'<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
     back:'<path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/>',
+    print:'<path d="M7 9V3h10v6M7 18H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3"/><path d="M7 14h10v7H7z"/>',
     search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
     warn:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
     award:'<circle cx="12" cy="9" r="6"/><path d="m8.5 13.9-1.5 8.1 5-3 5 3-1.5-8.1"/>',
@@ -69,6 +70,7 @@ const Icon = (() => {
   };
   // emoji → icoon (variatieteken U+FE0F mag erachter staan)
   const MAP = {
+    '📁':'folder', '🖨':'print', '✏':'pen',
     '🕹':'sliders', '⚙':'gear', '📊':'chart', '🎼':'score', '🎶':'music', '🎵':'note', '🗂':'folder',
     '🎹':'piano', '🔊':'volume', '🤫':'mute', '🎯':'target', '📚':'library', '📖':'book', '🪜':'steps',
     '✅':'checkc', '🥁':'drum', '🌓':'contrast', '💾':'save', '🎬':'video', '📂':'folder', '📐':'interval',

@@ -1,6 +1,6 @@
 // Resonance service worker: app werkt offline na het eerste bezoek.
 // Verhoog VERSION bij elke nieuwe versie, dan halen telefoons de update op.
-const VERSION = 'resonance-v37';
+const VERSION = 'resonance-v38';
 const CORE = [
  "./",
  "index.html",
@@ -18,6 +18,7 @@ const CORE = [
  "css/metronoom.css",
  "css/notatie.css",
  "css/partituren.css",
+ "css/indeling.css",
  "css/ritmetrainer.css",
  "css/style.css",
  "css/sync.css",
@@ -58,6 +59,7 @@ const CORE = [
  "js/paneel.js",
  "js/partituren.js",
  "js/plekken.js",
+ "js/indeling.js",
  "js/presets.js",
  "js/printen.js",
  "js/relatief.js",

@@ -46,11 +46,11 @@ const ptAlbIn = id => ptAlbs.some(a => a.items.some(r => r.id === id));
 /* ---------- regels in de lijst ---------- */
 function ptLibItemHTML(it, p, extra){   // knop met titel + regel eronder; p = passage of null
   const ic = it.instr && PT_INSTR[it.instr] ? PT_INSTR[it.instr].split(' ')[0] + ' ' : '';
-  if (p) return `<b>${PT_STATUS[p.status] ? PT_STATUS[p.status].i + ' ' : ''}${ptEsc(ptPasNm(p))}</b><small>${ptEsc([extra ? (it.titel || it.naam) : '', ptPasMeta(p)].filter(Boolean).join(' · '))}</small>`;
+  if (p) return `<b>${PT_STATUS[p.status] ? PT_STATUS[p.status].i + ' ' : ''}${ptEsc(ptPasNm(p))}</b><small>${ptEsc([extra ? (ptNm(it)) : '', ptPasMeta(p)].filter(Boolean).join(' · '))}</small>`;
   const ps = it.pas || [], c = k => ps.filter(x => x.status === k).length;
   const sum = ps.length ? ps.length + ' passage' + (ps.length === 1 ? '' : 's') + ' (' + ['zit', 'bezig', 'nieuw'].filter(k => c(k)).map(k => PT_STATUS[k].i + c(k)).join(' ') + ')' : '';
   const pl = typeof ptPlekCount === 'function' ? ptPlekCount(it) : 0;
-  return `<b>${ic}${ptEsc(it.titel || it.naam)}</b><small>${ptEsc([extra ? 'hele stuk' : '', it.comp, it.maten ? it.maten + ' maten' : '', sum, pl ? '⚠️ ' + pl + ' lastige plek' + (pl === 1 ? '' : 'ken') : '', it.last ? 'geoefend ' + ptDay(it.last) : 'nieuw'].filter(Boolean).join(' · '))}</small>`;
+  return `<b>${ic}${ptEsc(ptNm(it))}</b><small>${ptEsc([extra ? 'hele stuk' : '', it.comp, it.maten ? it.maten + ' maten' : '', sum, pl ? '⚠️ ' + pl + ' lastige plek' + (pl === 1 ? '' : 'ken') : '', it.last ? 'geoefend ' + ptDay(it.last) : 'nieuw'].filter(Boolean).join(' · '))}</small>`;
 }
 function ptLibMenuHTML(key){   // 📁 → in welk album?
   const [id, p] = key.split('|'), it = ptAlbPiece(id), np = !p && it ? (it.pas || []).length : 0;
@@ -63,19 +63,29 @@ function ptLibMenuHTML(key){   // 📁 → in welk album?
     <small class="muted">${mode === 'pas' ? 'Elke passage wordt een eigen onderdeel van het album, in de volgorde van het stuk. Openen = alleen die maten (snel).' : p ? 'De passage opent in Focus: alleen die maten worden getekend.' : 'Tik nog eens op 📁 om te sluiten.'}</small>
   </div>`;
 }
-function ptLibPieceHTML(it){
-  const ps = it.pas || [], open = ptLibOpenSet.has(it.id);
-  let h = `<div class="ptitem" data-id="${it.id}"><div class="ptrow">
-    ${ps.length ? `<button class="ptexp" data-x="${it.id}" title="${open ? 'Passages verbergen' : 'Passages tonen'}">${open ? '▾' : '▸'}</button>` : '<span class="ptexp0"></span>'}
-    <button class="ptopen" data-id="${it.id}">${ptLibItemHTML(it, null)}</button>
-    <button class="ptaddalb${ptLibMenu === it.id ? ' on' : ''}" data-k="${it.id}" title="In een album zetten">📁</button>
-    <button class="ptdel" data-id="${it.id}" title="Verwijderen (twee keer klikken)">✕</button></div>`;
+let ptLibMore = null, ptLibEdit = null;   // ⋯-menu open bij dit stuk / naam wijzigen
+const PT_CHIPS = 5;
+function ptLibPieceHTML(it){   // v1.31: blokken direct als knoppen onder het stuk, alle acties achter ⋯
+  const ps = (it.pas || []).slice().sort((a, b) => a.from - b.from || a.to - b.to), open = ptLibOpenSet.has(it.id), more = ptLibMore === it.id;
+  const zit = ps.filter(p => p.status === 'zit').length, pct = ps.length ? Math.round(zit / ps.length * 100) : 0;
+  const ic = it.instr && PT_INSTR[it.instr] ? PT_INSTR[it.instr].split(' ')[0] : '🎼';
+  const meta = [it.comp, it.maten ? it.maten + ' maten' : '', ps.length ? zit + ' van ' + ps.length + ' blokken zit erin' : '', it.last ? 'geoefend ' + ptDay(it.last) : 'nieuw'].filter(Boolean).join(' · ');
+  let h = `<div class="ptitem ptcard" data-id="${it.id}"><div class="ptcardtop">
+    <button class="ptopen" data-id="${it.id}"><span class="ptcic">${ic}</span><span class="ptctxt"><b>${ptEsc(ptNm(it))}</b><small>${ptEsc(meta)}</small></span></button>
+    <button class="ptmorebtn${more ? ' on' : ''}" data-more="${it.id}" title="Meer: naam, instrument, album, verwijderen" aria-expanded="${more}">⋯</button></div>`;
+  if (ps.length) h += `<i class="ptbar1" title="${pct}% van je blokken zit erin"><i style="width:${pct}%"></i></i>`;
+  if (ps.length && !open) h += '<div class="ptchips">' + ps.slice(0, PT_CHIPS).map(p => `<button class="ptopen ptchip st-${p.status}" data-id="${it.id}" data-p="${p.id}" title="${ptEsc(ptPasMeta(p))}">${p.emo ? ptEsc(p.emo) + ' ' : PT_STATUS[p.status] ? PT_STATUS[p.status].i + ' ' : ''}${ptEsc(p.naam)} <small>${p.from}–${p.to}</small></button>`).join('') +
+    `<button class="ptchip ptchipmore" data-x="${it.id}">${ps.length > PT_CHIPS ? '+' + (ps.length - PT_CHIPS) + ' meer' : 'Details'}</button></div>`;
+  if (more && ptLibEdit === it.id) h += `<div class="ptmenu ptren"><label>Naam <input type="text" class="ptren-n" maxlength="90" value="${ptEsc(ptNm(it))}"></label><label>Componist <input type="text" class="ptren-c" maxlength="90" value="${ptEsc(it.comp || '')}"></label><span class="ptmenurow"><button class="ptfchip on" data-rensave="${it.id}">Opslaan</button><button class="ptfchip" data-rencancel="1">Annuleren</button></span></div>`;
+  else if (more) h += `<div class="ptmenu ptmenurow"><button class="ptfchip" data-ren="${it.id}">✎ Naam wijzigen</button><button class="ptfchip ptaddalb${ptLibMenu === it.id ? ' on' : ''}" data-k="${it.id}">📁 In album</button>
+    <span class="ptseg">${Object.keys(PT_INSTR).map(k => `<button data-instr="${k}" data-id="${it.id}" class="${it.instr === k ? 'on' : ''}">${PT_INSTR[k].split(' ')[1]}</button>`).join('')}</span>
+    <button class="ptdel" data-id="${it.id}" title="Verwijderen (twee keer klikken)">Verwijderen</button></div>`;
   if (ptLibMenu === it.id) h += ptLibMenuHTML(it.id);
   if (open && ps.length){
     h += '<div class="ptsubs">' + ps.map(p => {
       const k = it.id + '|' + p.id;
       return `<div class="ptrow ptsub"><button class="ptopen" data-id="${it.id}" data-p="${p.id}">${ptLibItemHTML(it, p)}</button><button class="ptaddalb${ptLibMenu === k ? ' on' : ''}" data-k="${k}" title="In een album zetten">📁</button></div>` + (ptLibMenu === k ? ptLibMenuHTML(k) : '');
-    }).join('') + '</div>';
+    }).join('') + `<button class="ptlink" data-x="${it.id}">Inklappen</button></div>`;
   }
   return h + '</div>';
 }
@@ -95,10 +105,10 @@ function ptLibRender(shown){
       : `<button class="ptalb ptalbnew" id="ptAlbNewBtn"><span>＋</span><b>Nieuw album</b><small>${ptAlbs.length ? 'stukken en passages bundelen' : 'bv. Carl Flesch, Bach, etudes'}</small></button>`) +
     '</div></div>';
   const loose = shown.filter(it => !ptAlbIn(it.id)), inAlb = shown.length - loose.length;
-  const list = ptLibAll || !ptAlbs.length ? shown : loose;
-  h += `<div class="rlabel">${ptAlbs.length && !ptLibAll ? 'Stukken zonder album' : 'Alle stukken'}</div>`;
-  h += list.length ? '<div class="ptlist2">' + list.map(ptLibPieceHTML).join('') + '</div>' : '<p class="muted ptempty">Alle stukken staan in een album.</p>';
-  if (ptAlbs.length && inAlb) h += `<button class="ptlink" id="ptLibAllBtn">${ptLibAll ? 'Alleen stukken zonder album tonen' : 'Ook de ' + inAlb + ' stuk' + (inAlb === 1 ? '' : 'ken') + ' uit albums tonen'}</button>`;
+  const list = ptLibAll || !ptAlbs.length || ptLibQ.trim() ? shown : loose;
+  h += `<div class="rlabel">${ptLibQ.trim() ? 'Gevonden' : ptAlbs.length && !ptLibAll ? 'Stukken zonder album' : 'Alle stukken'}</div>`;
+  h += list.length ? '<div class="ptlist2">' + list.map(ptLibPieceHTML).join('') + '</div>' : '<p class="muted ptempty">' + (ptLibQ.trim() ? 'Niets gevonden.' : ptG.libF !== 'alle' && !shown.length ? 'Geen stukken voor dit instrument.' : 'Alle stukken staan in een album.') + '</p>';
+  if (ptAlbs.length && inAlb && !ptLibQ.trim()) h += `<button class="ptlink" id="ptLibAllBtn">${ptLibAll ? 'Alleen stukken zonder album tonen' : 'Ook de ' + inAlb + ' stuk' + (inAlb === 1 ? '' : 'ken') + ' uit albums tonen'}</button>`;
   el.innerHTML = h;
   if (ptLibNewAlb){ const i = $('ptAlbNewIn'); i.focus(); }
 }
@@ -156,6 +166,11 @@ function ptLibInit(){
     const b = e.target.closest('button'); if (!b) return;
     const a = ptLibAlb && ptAlbGet(ptLibAlb);
     if (b.dataset.x){ const id = b.dataset.x; if (ptLibOpenSet.has(id)) ptLibOpenSet.delete(id); else ptLibOpenSet.add(id); ptRenderList(); return; }
+    if (b.dataset.more){ ptLibMore = ptLibMore === b.dataset.more ? null : b.dataset.more; ptLibEdit = null; ptLibMenu = null; ptRenderList(); return; }
+    if (b.dataset.ren){ ptLibEdit = b.dataset.ren; ptLibMenu = null; await ptRenderList(); const i = el.querySelector('.ptren-n'); if (i){ i.focus(); i.select(); } return; }
+    if (b.dataset.rencancel){ ptLibEdit = null; ptRenderList(); return; }
+    if (b.dataset.rensave){ const it = ptAlbPiece(b.dataset.rensave), f = b.closest('.ptren'), v = f.querySelector('.ptren-n').value.trim(); if (it){ if (v) it.titel = v; it.comp = f.querySelector('.ptren-c').value.trim(); await PtDB.put(it); } ptLibEdit = ptLibMore = null; ptRenderList(); return; }
+    if (b.dataset.instr){ const it = ptAlbPiece(b.dataset.id); if (it){ it.instr = it.instr === b.dataset.instr ? '' : b.dataset.instr; await PtDB.put(it); } ptRenderList(); return; }
     // albumweergave
     if (b.id === 'ptAlbBack'){ ptLibAlb = null; ptLibRen = false; ptRenderList(); return; }
     if (b.id === 'ptAlbRen'){ ptLibRen = true; ptRenderList(); return; }
@@ -194,7 +209,7 @@ function ptLibInit(){
     }
     if (b.classList.contains('ptopen') && b.dataset.id){ ptOpen(b.dataset.id, b.dataset.p || undefined); return; }
     if (b.classList.contains('ptdel') && b.dataset.id){
-      if (!b.classList.contains('arm')){ b.classList.add('arm'); b.textContent = 'Zeker?'; setTimeout(() => { if (b.isConnected){ b.classList.remove('arm'); b.textContent = '✕'; } }, 4000); return; }
+      if (!b.classList.contains('arm')){ b.classList.add('arm'); b.textContent = 'Zeker?'; setTimeout(() => { if (b.isConnected){ b.classList.remove('arm'); b.textContent = 'Verwijderen'; } }, 4000); return; }
       const gone = ptAlbPiece(b.dataset.id); if (gone) ptCacheDrop(gone);
       await PtDB.del(b.dataset.id); if (ptCur && ptCur.id === b.dataset.id) ptCur = null; ptRenderList();
     }
@@ -203,8 +218,8 @@ function ptLibInit(){
   el.addEventListener('keydown', e => {
     if (e.target.tagName !== 'INPUT') return;
     e.stopPropagation();
-    if (e.key === 'Enter'){ e.preventDefault(); const ok = e.target.id === 'ptAlbNewIn' ? $('ptAlbNewOk') : e.target.id === 'ptAlbRenIn' ? $('ptAlbRenOk') : e.target.closest('.ptalbmenu') && e.target.closest('.ptalbmenu').querySelector('[data-new]'); if (ok) ok.click(); }
-    else if (e.key === 'Escape'){ ptLibNewAlb = false; ptLibRen = false; ptLibMenu = null; ptRenderList(); }
+    if (e.key === 'Enter'){ e.preventDefault(); const ok = e.target.id === 'ptAlbNewIn' ? $('ptAlbNewOk') : e.target.id === 'ptAlbRenIn' ? $('ptAlbRenOk') : e.target.closest('.ptren') ? el.querySelector('[data-rensave]') : e.target.closest('.ptalbmenu') && e.target.closest('.ptalbmenu').querySelector('[data-new]'); if (ok) ok.click(); }
+    else if (e.key === 'Escape'){ ptLibNewAlb = false; ptLibRen = false; ptLibMenu = null; ptLibEdit = null; ptRenderList(); }
   });
   // slepen om te sorteren (laptop)
   let dragK = null;

@@ -30,8 +30,9 @@ function ptBlkUI(){
   if (!ptCur){ btn.hidden = true; box.hidden = true; return; }
   const L = ptBlkSorted(), open = L.filter(p => p.status !== 'zit'), done = L.filter(p => p.status === 'zit');
   btn.hidden = false;
-  btn.textContent = '▦ Blokken' + (L.length ? ' ' + open.length : '');
-  btn.title = L.length ? L.length + ' blok' + (L.length === 1 ? '' : 'ken') + ' in dit stuk, ' + open.length + ' nog niet ✅' : 'Blokken van dit stuk (nog geen)';
+  { const c = ptPasCur(), s = ptCur.s, heel = s.from <= ptMinM() && s.to >= ptMaxM();
+    btn.innerHTML = '<b>' + ptEsc(c ? ptPasNm(c) : heel ? 'Hele stuk' : 'Los blok') + '</b><small>' + (c || !heel ? 'maat ' + s.from + '–' + s.to : L.length ? L.length + ' blok' + (L.length === 1 ? '' : 'ken') : 'kies een blok') + '</small><span class="ptcar">▾</span>'; }
+  btn.title = L.length ? 'Kies je oefenblok (' + L.length + ' bewaard, ' + open.length + ' nog niet klaar)' : 'Kies je oefenblok';
   btn.classList.toggle('on', ptBlkOpen);
   box.hidden = !ptBlkOpen;
   if (box.hidden) return;

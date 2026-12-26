@@ -216,7 +216,7 @@ const Ann = (function(){
     const F = ptBox($('ptSheet'));
     // terugval-sp: hoogte van de nootbolletjes (≈ één balkruimte)
     const hs = []; ptActive().querySelectorAll('.vf-notehead').forEach((h, k) => { if (k > 80) return; const r = ptLocRect(F, h.getBoundingClientRect()); if (r.height) hs.push(r.height); });
-    let sp0 = median(hs); if (!(sp0 > 2)) sp0 = 10 * (ptFsOn ? 1 : (ptG.zoom || 100) / 100);
+    let sp0 = median(hs); if (!(sp0 > 2)) sp0 = 10 * (ptFsOn ? 1 : (ptG.zoom || 100) * ptFz() / 100);
     const lines = ptGeo.lines.map(L => ({ l:Infinity, r:L.r, t:L.t, b:L.b, pg:L.pg, tops:[], sps:[] }));
     ptGeo.step.forEach(g => { if (g && lines[g.line]) lines[g.line].l = Math.min(lines[g.line].l, g.x); });
     let st = [];

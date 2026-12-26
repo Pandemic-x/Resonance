@@ -1,0 +1,132 @@
+/* ================= Indeling Repertoire + speler (v1.31, hoort bij js/indeling.js) — alleen variabelen ================= */
+/* ---- speler: bovenbalk ---- */
+.ptone{display:flex;flex-wrap:nowrap}
+.ptone .pttitle{flex:0 1 auto;max-width:240px}
+#ptPlekBtn{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center;text-align:left;min-width:150px;max-width:250px;padding:4px 14px;border-radius:12px;background:var(--soft,var(--paper));border-color:var(--line);line-height:1.2}
+#ptPlekBtn b{font-size:13.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ptPlekBtn small{grid-row:2;font-size:11.5px;font-weight:400;color:var(--muted)}
+#ptPlekBtn .ptcar{grid-row:1 / span 2;grid-column:2;color:var(--muted)}
+#ptPlekBtn:hover,#ptPlekBtn.on{border-color:var(--accent)}
+.ixplay{display:inline-flex;align-items:center;gap:8px;margin:0 auto}
+.ixplay .pttempo{border:1px solid var(--line);border-radius:999px;padding:2px 6px;gap:0;background:var(--paper)}
+.ixplay .pttempo button{border:0;background:transparent;min-width:30px;height:28px;border-radius:999px;color:var(--muted)}
+.ixplay .pttempo button:hover{background:var(--accent-soft);color:var(--ink)}
+.ixtools{display:inline-flex;align-items:center;gap:6px}
+.ixtools .ptchk{height:32px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--muted);box-sizing:border-box;font-size:13px}
+.ixtools .ptchk input{position:absolute;opacity:0;width:1px;height:1px}
+.ixtools .ptchk:hover{border-color:var(--accent)}
+.ixtools .ptchk:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--ink);font-weight:600}
+.ixtools .ptchk:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+#ixMeerBtn{font-size:19px}
+/* ---- menu's ---- */
+.ixpop{position:absolute;top:calc(100% + 8px);z-index:40;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.35);padding:12px;width:min(440px,calc(100vw - 24px));box-sizing:border-box;max-height:min(70vh,560px);overflow:auto}
+#ixBlk{left:0}
+#ixMeer{right:0;width:270px}
+.ixrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px;color:var(--muted)}
+.ixrow .ptblk{margin-left:auto}
+.ixrow > button{min-height:36px}
+#ixBlk .ptplekbox{border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0 0;margin:4px 0 0;max-width:none}
+#ixBlk .ptblkhead{display:none}
+#ixMeer .ptzoom{display:flex;margin:0 0 6px;justify-content:center;gap:12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+#ixMeer .ptright{display:flex;flex-direction:column;gap:2px;margin:0}
+#ixMeer .ptright > button{display:grid;grid-template-columns:22px 1fr auto;justify-items:start;gap:12px;width:100%;height:42px;border:0;border-radius:10px;background:transparent;color:var(--ink);padding:0 10px;font-size:14px}
+#ixMeer .ptright > button:hover{background:var(--accent-soft)}
+#ixMeer .ptright > button::after{font-size:14px;font-weight:400;color:var(--ink)}
+#ixMeer #pvBtn::after{content:'Vraag aan Claude'} #ixMeer #poBtn::after{content:'Opnames'}
+#ixMeer #ptFollowBtn::after{content:'Meescrollen: uit'} #ixMeer #ptFollowBtn.on::after{content:'Meescrollen: aan'}
+#ixMeer #ptPrintBtn::after{content:'Printen of PDF'} #ixMeer #ptInfoBtn::after{content:'Uitleg en toetsen'} #ixMeer .pnlbtn::after{content:'Instellingen'}
+#ixMeer #ptAnnBtn::after{content:'Aantekeningen'} #ixMeer #ptFsBtn::after{content:'Volledig scherm'}
+#ptStripName{display:none}   /* de naam staat al op de oefenblok-knop */
+/* ---- regel onder de balk ---- */
+.ixsub{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.ixsub > :not([hidden]):not(:empty){margin-top:6px}
+.ixsub .ptround{width:auto}
+.ixsub .ptround:empty{display:none}
+/* ---- blokbalk ---- */
+.pthead .ptstrip{background:var(--soft,var(--paper));padding:6px 10px}
+.ptsrow .ptsk:first-child{display:none}
+.ixnav{display:inline-flex;gap:2px}
+.ixnav button{width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;font-size:20px;line-height:1;cursor:pointer;padding:0}
+.ixnav button:hover:not(:disabled){background:var(--accent-soft)} .ixnav button:disabled{opacity:.25;cursor:default}
+.ixok{display:inline-flex;gap:8px}
+#ptView .ixok .ptsbtn{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);font-weight:600}
+#ptView .ixok #ptOk{background:var(--accent-soft);border-color:var(--accent)}
+#ptView .ixok .ptsbtn:hover{border-color:var(--accent)}
+.ptdock{display:none}
+@media (min-width:701px) and (max-width:1120px){
+  .ptone{flex-wrap:wrap}
+  .ixplay{margin:0 0 0 auto} .ixtools{margin-left:auto}
+}
+/* ---- telefoon ---- */
+@media (max-width:700px){
+  .ptone{flex-wrap:wrap;gap:6px}
+  .ptone .pttitle{flex:1 1 0;max-width:none}
+  .ixtools{order:1}
+  #ptPlekBtn{order:2;flex:1 0 100%;min-width:0;max-width:none;min-height:42px}
+  .ixtools .ptchk{padding:0 11px;height:40px}
+  .ptone .ixtools .ptic{min-width:40px;height:40px}
+  .ptone > #ptBack{min-width:40px;height:40px}
+  .ptsrow{gap:6px 8px} .ptsgap{display:none}
+  .ptstempo{border:0;padding:0;margin-left:0;flex:1}
+  .ixnav button{width:36px;height:36px}
+  #ptStripEmo{display:none}
+  .ptsstatus{margin-left:auto}
+  #ptView.ix-dock.pt-play .ptdock{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:24;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.2)}
+  .ptdock .ixplay{margin:0;gap:6px;width:100%;justify-content:space-between}
+  .ptdock .ptplaybtn{width:122px;height:44px;padding:0 10px}
+  .ptdock #ptBegin{min-width:44px;height:44px}
+  .ptdock .pttempo button{min-width:30px;height:38px;font-size:13px}
+  .ptdock .ptbpm{min-width:62px}
+  .ptdock .ixok{width:100%} #ptView .ptdock .ixok .ptsbtn{flex:1;height:42px}
+  #ptView.pt-play{padding-bottom:130px}
+  #ptFabPlay{display:none} .ptfab{bottom:130px}
+}
+/* ---- Repertoire ---- */
+.ptlibbox{max-width:980px;margin:0 auto;padding:4px 2px}
+#ptView.pt-lib .sechead{max-width:980px;margin-left:auto;margin-right:auto}
+.ptlibhead{flex-wrap:nowrap;gap:10px;margin-bottom:22px}
+.ixzoek{flex:1;min-width:0;font:inherit;font-size:16px;height:44px;box-sizing:border-box;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--soft,var(--paper));color:var(--ink)}
+.ixzoek:focus{outline:none;border-color:var(--accent)}
+.ptadd{height:44px;box-sizing:border-box;white-space:nowrap}
+#ptSample{display:none}
+#ptView.pt-empty #ptSample{display:inline-block;white-space:nowrap} #ptView.pt-empty .ixzoek,#ptView.pt-inalb .ixzoek{display:none}
+#ptView.pt-zoek .pttoday,#ptView.pt-zoek .ptalbs{display:none}
+.ptlist,.ptlist2,.ptalbs,.ptalbhead{max-width:none}
+.pttodaylist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:26px}
+.pttodayb{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;max-width:none;min-width:0;padding:14px 56px 14px 16px;border-color:var(--line);background:var(--accent-soft)}
+.pttodayb:hover{border-color:var(--accent)}
+.pttodayb b{font-size:17px} .pttodayb b,.pttodayb small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pttodayb .ptgo{position:absolute;right:14px;top:50%;translate:0 -50%;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-size:12px;padding-left:2px;box-sizing:border-box}
+html.dark .pttodayb .ptgo{color:#15130f}
+.ptbar1{display:block;height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
+.ptbar1 > i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+.pttodayb .ptbar1{margin-top:7px}
+.ptalbs{margin-bottom:26px}
+.ptcard{border:1px solid var(--line);border-radius:16px;background:var(--soft,var(--paper));padding:6px;gap:0}
+.ptcard:hover{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.ptcardtop{display:flex;align-items:center;gap:4px}
+.ptcardtop .ptopen{flex-direction:row;align-items:center;gap:14px;border:0;background:transparent;padding:10px 12px}
+.ptcic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:19px} .ptcic .ico{margin:0;width:20px;height:20px}
+.ptctxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ptmorebtn{flex:none;width:42px;height:42px;border:0;border-radius:12px;background:transparent;color:var(--muted);font:inherit;font-size:20px;cursor:pointer}
+.ptmorebtn:hover,.ptmorebtn.on{background:var(--accent-soft);color:var(--ink)}
+.ptcard > .ptbar1{margin:0 12px 10px 66px;height:3px}
+.ptchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px 66px}
+.ptlist2 .ptopen.ptchip,.ptchip{flex:0 1 auto;display:inline-block;font:inherit;font-size:13px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;max-width:100%}
+.ptchip:hover{border-color:var(--accent)} .ptchip small{font-size:12px;color:var(--muted)} .ptchip.st-zit{opacity:.65}
+.ptchipmore{background:transparent;border-color:transparent;color:var(--muted)}
+.ptmenu{margin:0 10px 10px 66px;padding-top:10px;border-top:1px solid var(--line)}
+.ptmenurow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ptmenu .ptfchip,.ptmenu .ptdel{height:34px;border-radius:999px;font-size:13px;padding:0 14px} .ptmenu .ptdel{margin-left:auto}
+.ptren{display:flex;flex-direction:column;gap:8px} .ptren label{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.ptren input{font:inherit;font-size:16px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);min-width:0}
+.ptcard .ptsubs,.ptcard .ptalbmenu{margin:0 10px 10px 66px}
+.ixwaar{margin-top:22px;font-size:13px;color:var(--muted)} .ixwaar summary{cursor:pointer} .ixwaar .ptwhere{margin-top:8px}
+@media (max-width:560px){
+  .ptadd{font-size:0;gap:0;width:44px;padding:0;justify-content:center;flex:none} .ptadd::after{content:'＋';font-size:20px}
+  #ptView.pt-empty .ptadd{font-size:15px;width:auto;padding:0 16px} #ptView.pt-empty .ptadd::after{content:none}
+  .pttodaylist{grid-template-columns:1fr;gap:8px}
+  .ptcardtop .ptopen{gap:10px;padding:8px 6px}
+  .ptcard > .ptbar1,.ptchips,.ptmenu,.ptcard .ptsubs,.ptcard .ptalbmenu{margin-left:8px;margin-right:8px} .ptchips{padding:0 0 8px}
+  .ptmenu .ptdel{margin-left:0}
+}
