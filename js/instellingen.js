@@ -86,7 +86,7 @@
   const msg = (t, bad) => { $('bkMsg').textContent = t; $('bkMsg').style.color = bad ? 'var(--bad, #c0392b)' : ''; };
   function allData(){
     const d = {};
-    try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); d[k] = localStorage.getItem(k); } } catch(e){}
+    try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (!/^(sync|sb)-/.test(k)) d[k] = localStorage.getItem(k); } /* sync- en inloggegevens horen bij dit apparaat */ } catch(e){}
     return d;
   }
   // volledige back-up: localStorage + Repertoire (stukken met passages, aantekeningen, chats, opnames) uit IndexedDB
@@ -134,7 +134,7 @@
     try { o = JSON.parse(String(raw || '').trim()); } catch(e){ return msg('Dit is geen geldige back-up.', true); }
     if (!o || o.app !== 'complete-ear-trainer' || typeof o.data !== 'object') return msg('Dit is geen back-up van deze app.', true);
     msg('Bezig met terugzetten…');
-    try { localStorage.clear(); Object.entries(o.data).forEach(([k, v]) => localStorage.setItem(k, v)); }
+    try { localStorage.clear(); Object.entries(o.data).forEach(([k, v]) => { if (!/^(sync|sb)-/.test(k)) localStorage.setItem(k, v); }); }
     catch(e){ return msg('Herstellen lukte niet in deze browser.', true); }
     if (Array.isArray(o.stukken) && typeof PtDB !== 'undefined'){
       try { await PtDB.replaceAll(o.stukken.filter(s => s && s.id)); }

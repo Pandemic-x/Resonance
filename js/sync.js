@@ -1,4 +1,4 @@
-/* ================= Synchroniseren tussen apparaten (alleen op de website) =================
+/* ================= Synchroniseren tussen apparaten (website én artifact) =================
    Inloggen met een e-mailcode (Supabase Auth). Na inloggen gaat hetzelfde pakket als de back-up
    (localStorage + Repertoire uit IndexedDB) naar de tabel sync_versies; per gebruiker blijven 10 versies.
    - Wijzigingen: localStorage-schrijfacties en PtDB.put/del/replaceAll zetten "vuil"; 30 s na de laatste
@@ -6,7 +6,11 @@
    - Bij openen: staat er online een nieuwere versie (van een ander apparaat) en is hier sinds de vorige
      sync niets veranderd, dan wordt die opgehaald (en de pagina herladen). Allebei veranderd = vragen.
    - Vangnet: een pakket dat veel kleiner is dan het vorige wordt pas na bevestiging geüpload.
-   Werkt niet in het Claude-artifact (daar is geen verbinding met externe servers); dan blijft alles verborgen.
+   - Vóór elke upload: heeft een ander apparaat intussen iets nieuwers opgeslagen, dan eerst kiezen (nooit stil overschrijven).
+   - Twee opslagplekken met dezelfde vier functies (laatste/lijst/haal/bewaar):
+     opslagSite  = Supabase, website, inloggen met e-mail;
+     opslagClaude = de db van het artifact (v1.38), privé onder data/users/<id>, ingelogd via het Claude-account.
+     De twee zijn los van elkaar: website en artifact delen geen gegevens (het artifact kan geen externe servers bereiken).
    Sleutels die niet meegaan: 'sb-…' (inlogsessie) en 'sync-…' (deze module). */
 const Sync = (function(){
   const URL_ = 'https://suzymhbriqfpawppvnal.supabase.co';
@@ -29,11 +33,13 @@ const Sync = (function(){
 
   // vóór de rest van de app: was er sinds de vorige sync iets veranderd? (opstart-schrijfacties tellen dan nog niet mee)
   const meta0 = getMeta();
+  const leegBegin = !Object.keys(lsData()).length;      // nog nooit gebruikt op dit apparaat
   let dirtyAtStart = !!meta0 && (meta0.ls !== lsHash() || ls.getItem(PTD) === '1');
 
   // vanaf nu: elke wijziging in localStorage = vuil
-  let dirty = false, upT = null, client = null, user = null, busy = false, ready = false;
-  function markDirty(){ dirty = true; if (user && ready){ clearTimeout(upT); upT = setTimeout(() => upload(), 30000); } }
+  let dirty = false, telling = 0, upT = null, client = null, opslag = null, user = null, busy = false, ready = false, inClaude = false;
+  function plan(){ clearTimeout(upT); upT = setTimeout(() => upload(), inClaude ? 10000 : 30000); }
+  function markDirty(){ dirty = true; telling++; if (user && ready) plan(); }
   const P = Storage.prototype, oSet = P.setItem, oRem = P.removeItem, oClr = P.clear;
   P.setItem = function(k, v){ const r = oSet.apply(this, arguments); if (this === ls && !skip(k)) markDirty(); return r; };
   P.removeItem = function(k){ const r = oRem.apply(this, arguments); if (this === ls && !skip(k)) markDirty(); return r; };
@@ -75,12 +81,78 @@ const Sync = (function(){
     return JSON.parse(v);
   }
 
+  /* ---------- opslagplekken ---------- */
+  const KOL = 'id,grootte,apparaat,gemaakt_op';
+  const opslagSite = {
+    async lijst(n){ const { data, error } = await client.from(T).select(KOL).order('id', { ascending:false }).limit(n); if (error) throw error; return data; },
+    async haal(id){ const { data, error } = await client.from(T).select('id,data,grootte').eq('id', id).single(); if (error) throw error; return data; },
+    async bewaar(data, grootte, app){ const { data:row, error } = await client.from(T).insert({ data, grootte, apparaat:app }).select('id').single(); if (error) throw error; return row.id; },
+    async houVast(){}
+  };
+  /* Artifact: data/users/<id>/v<tijd> = kop {grootte, apparaat, gemaakt_op, delen, opslag, vast}; de inhoud staat in stukken onder
+     …/v<tijd>/delen/<n> (een document mag max. 256 kB zijn). De kop komt als laatste: een afgebroken upload telt dus niet mee. */
+  function maakOpslagClaude(db, uid){
+    const BEZIG = 'sync-bezig', kol = db.collection('data/users/' + uid), delen = id => kol.doc(id).collection('delen');
+    const wacht = ms => new Promise(r => setTimeout(r, ms));
+    async function probeer(fn){
+      for (let i = 0; ; i++){
+        try { return await fn(); }
+        catch(e){ if (i >= 3 || !e || (e.code !== 'unavailable' && e.code !== 'resource_exhausted')) throw e; await wacht(600 * (i + 1) + Math.random() * 500); }
+      }
+    }
+    async function wis(id, n){ for (let i = 0; i < n; i++) await probeer(() => delen(id).doc(String(i)).delete()); }
+    const koppen = async () => (await probeer(() => kol.orderBy('nr', 'desc').get())).docs.map(d => ({ id:d.id, ...d.data() }));
+    // bewaren: de 4 nieuwste, 3 vastgehouden (bij een keuze tussen twee apparaten) en de laatste van 6 eerdere dagen; samen max. 60 MB
+    async function opruimen(){
+      const dagen = new Set(); let vast = 0, som = 0;
+      for (const [i, k] of (await koppen()).entries()){
+        const dag = new Date(k.gemaakt_op).toDateString();
+        let ja = i < 4;
+        if (!ja && k.vast && vast < 3){ ja = true; vast++; }
+        if (!ja && !dagen.has(dag) && dagen.size < 7) ja = true;
+        dagen.add(dag);
+        if (ja && i > 0 && som + k.opslag > 60e6) ja = false;
+        if (ja){ som += k.opslag; continue; }
+        await probeer(() => kol.doc(k.id).delete());
+        await wis(k.id, k.delen);
+      }
+    }
+    return {
+      async lijst(n){ return (await koppen()).slice(0, n); },
+      async haal(id){
+        const kop = (await probeer(() => kol.doc(id).get())).data();
+        if (!kop) throw new Error('versie bestaat niet meer');
+        let t = '';
+        for (let i = 0; i < kop.delen; i++){
+          const d = (await probeer(() => delen(id).doc(String(i)).get())).data();
+          if (!d) throw new Error('versie is niet compleet');
+          t += d.t;
+        }
+        return { id, data:t, grootte:kop.grootte };
+      },
+      async bewaar(data, grootte, app, vast){
+        try { const b = JSON.parse(ls.getItem(BEZIG)); if (b) await wis(b.id, b.n); } catch(e){}   // rest van een afgebroken upload
+        const maat = data.startsWith('gz:') ? 200000 : 40000, n = Math.ceil(data.length / maat);
+        const top = (await koppen())[0], nr = Math.max(Date.now(), top ? top.nr + 1 : 0);           // altijd hoger, ook als de klokken verschillen
+        const id = 'v' + nr + '-' + Math.random().toString(36).slice(2, 6);
+        oSet.call(ls, BEZIG, JSON.stringify({ id, n }));
+        for (let i = 0; i < n; i++) await probeer(() => delen(id).doc(String(i)).set({ t:data.slice(i * maat, (i + 1) * maat) }));
+        await probeer(() => kol.doc(id).set({ nr, grootte, apparaat:app, gemaakt_op:new Date().toISOString(), delen:n, opslag:data.length, vast:!!vast }));
+        oRem.call(ls, BEZIG);
+        opruimen().catch(() => {});
+        return id;
+      },
+      async houVast(id){ try { await probeer(() => kol.doc(id).update({ vast:true })); } catch(e){} }
+    };
+  }
+
   /* ---------- keuzevenster ---------- */
-  function vraag(titel, tekst, knoppen){
+  function vraag(titel, tekst, knoppen, app){
     return new Promise(res => {
       const o = document.createElement('div'); o.className = 'syncover';
       o.innerHTML = '<div class="syncdlg" role="dialog" aria-modal="true"><h3></h3><p></p><div class="syncbtns"></div></div>';
       o.querySelector('h3').textContent = titel; o.querySelector('p').innerHTML = tekst;
+      if (app) o.querySelector('.syapp').textContent = app;
       knoppen.forEach(([lbl, val, cls]) => { const b = document.createElement('button'); b.textContent = lbl; if (cls) b.className = cls; b.onclick = () => { o.remove(); res(val); }; o.querySelector('.syncbtns').appendChild(b); });
       document.body.appendChild(o);
     });
@@ -103,58 +175,76 @@ const Sync = (function(){
   /* ---------- uploaden ---------- */
   async function upload(opts){
     opts = opts || {};
-    if (!user || busy) return;
+    if (!user || !opslag) return;
+    if (busy){ if (dirty) plan(); return; }
     clearTimeout(upT);
     busy = true; status('Bezig met opslaan…');
+    let anders = false;
     try {
-      const o = await pakket(), txt = JSON.stringify(o), h = hash(txt), m = getMeta() || {};
-      if (h === m.h && !opts.force){ dirty = false; dirtyAtStart = false; oRem.call(ls, PTD); status(); return; }
+      const o = await pakket(), n0 = telling, lh = lsHash(), txt = JSON.stringify(o), h = hash(txt), m = getMeta() || {};
+      const klaar = () => { if (telling === n0){ dirty = false; oRem.call(ls, PTD); } else plan(); dirtyAtStart = false; };   // tijdens het versturen verder geoefend = blijft vuil
+      if (h === m.h && !opts.force){ klaar(); status(); return; }
+      if (!opts.force && m.id){
+        const r = (await opslag.lijst(1))[0];
+        if (r && r.id !== m.id){ anders = true; return; }        // ander apparaat was eerder: eerst kiezen
+      }
       if (m.size > 20000 && txt.length < m.size * 0.5 && !opts.force){
         const ok = await vraag('Veel minder gegevens dan vorige keer',
           'Wat er nu op dit apparaat staat (' + kb(txt.length) + ') is veel kleiner dan de vorige online versie (' + kb(m.size) + '). Misschien is er hier iets gewist. Wil je dit toch online opslaan? De vorige versie blijft bij <b>Versies</b> bewaard.',
           [['Niet opslaan', false], ['Toch opslaan', true, 'primary']]);
         if (!ok){ status('Niet opgeslagen. Kijk bij Versies of zet een eerdere versie terug.', true); return; }
+        await opslag.houVast(m.id);
       }
-      const { data, error } = await client.from(T).insert({ data:await inpakken(txt), grootte:txt.length, apparaat:apparaat() }).select('id').single();
-      if (error) throw error;
-      setMeta({ id:data.id, ls:lsHash(), h, size:txt.length });
-      oRem.call(ls, PTD); dirty = false; dirtyAtStart = false;
-      status();
-    } catch(e){ status('Opslaan lukte niet (' + (e.message || 'geen verbinding') + '). Ik probeer het later opnieuw.', true); dirty = true; }
-    finally { busy = false; }
+      const id = await opslag.bewaar(await inpakken(txt), txt.length, apparaat());
+      setMeta({ id, ls:lh, h, size:txt.length });
+      klaar(); status();
+    } catch(e){
+      status(e && e.code === 'quota_exceeded' ? 'De online opslag is vol. Maak ruimte (bijvoorbeeld grote afbeeldingen in je Notitieboek).'
+        : 'Opslaan lukte niet (' + ((e && e.message) || 'geen verbinding') + '). Ik probeer het later opnieuw.', true);
+      dirty = true;
+    }
+    finally { busy = false; if (anders) await controleer(false); }
   }
 
   /* ---------- vergelijken met online ---------- */
   async function controleer(eersteKeer){
-    if (!user || busy) return;
+    if (!user || !opslag || busy) return;
     busy = true;
     try {
-      const { data:rows, error } = await client.from(T).select('id,grootte,apparaat,gemaakt_op').order('id', { ascending:false }).limit(1);
-      if (error) throw error;
-      const r = rows[0], m = getMeta();
-      busy = false;
-      if (!r){ await upload({ force:true }); return; }                       // nog niets online: dit apparaat is het begin
-      if (m && m.id === r.id){ if (dirty || dirtyAtStart) await upload(); else status(); return; }  // niemand anders heeft iets geüpload
-      const hierVeranderd = !m ? true : (eersteKeer ? dirtyAtStart : (dirty || dirtyAtStart));
-      let keuze = 'online';
-      if (hierVeranderd){
-        keuze = await vraag(m ? 'Op twee apparaten geoefend' : 'Gegevens online gevonden',
-          (m ? 'Sinds de vorige keer is er hier én op een ander apparaat iets veranderd. ' : 'Er staan al gegevens van je online. ')
-          + 'Welke wil je gebruiken?<br><small>Online: ' + (r.apparaat || 'ander apparaat') + ', ' + wanneer(r.gemaakt_op) + ' (' + kb(r.grootte) + '). De andere blijft bij <b>Versies</b> bewaard.</small>',
-          [['Die van dit apparaat', 'hier'], ['Die van online', 'online', 'primary']]);
+      const r = (await opslag.lijst(1))[0], m = getMeta();
+      if (!r){ busy = false; await upload({ force:true }); return; }         // nog niets online: dit apparaat is het begin
+      if (m && m.id === r.id){ busy = false; if (dirty || dirtyAtStart) await upload(); else status(); return; }  // niemand anders heeft iets geüpload
+      let hierVeranderd = !m ? true : (eersteKeer ? dirtyAtStart : (dirty || dirtyAtStart));
+      if (!m && leegBegin){                                                  // nieuw apparaat zonder gegevens: niets te kiezen
+        const o = await pakket();
+        if (!o.stukken.length && !(o.notities || []).length) hierVeranderd = false;
       }
-      if (keuze === 'hier'){ await upload({ force:true }); return; }
-      await haalOp(r.id, true);
-    } catch(e){ busy = false; status('Geen verbinding met de online opslag. Je kunt gewoon verder; ik synchroniseer later.', true); }
+      if (!hierVeranderd){ busy = false; await haalOp(r.id, true); return; }
+      const keuze = await vraag(m ? 'Op twee apparaten geoefend' : 'Gegevens online gevonden',
+        (m ? 'Sinds de vorige keer is er hier én op een ander apparaat iets veranderd. ' : 'Er staan al gegevens van je online. ')
+        + 'Welke wil je gebruiken?<br><small>Online: <span class="syapp"></span>, ' + wanneer(r.gemaakt_op) + ' (' + kb(r.grootte) + '). De andere blijft bij <b>Versies</b> bewaard.</small>',
+        [['Die van dit apparaat', 'hier'], ['Die van online', 'online', 'primary']], r.apparaat || 'ander apparaat');
+      if (keuze === 'hier'){ await opslag.houVast(r.id); busy = false; await upload({ force:true }); return; }
+      // online gekozen: eerst bewaren wat hier staat, daarna de online versie weer als nieuwste neerzetten
+      status('Bezig met wisselen…');
+      const rij = await opslag.haal(r.id), pak = await uitpakken(rij.data);
+      const o = await pakket(), txt = JSON.stringify(o);
+      const eigen = await opslag.bewaar(await inpakken(txt), txt.length, apparaat(), true);
+      setMeta({ id:eigen, ls:lsHash(), h:hash(txt), size:txt.length });
+      const id = await opslag.bewaar(rij.data, rij.grootte, r.apparaat || 'ander apparaat');
+      await toepassen(pak, { id, grootte:rij.grootte });
+      status('Bijgewerkt. De app laadt opnieuw…'); setTimeout(() => location.reload(), 600);
+    } catch(e){ status('Geen verbinding met de online opslag. Je kunt gewoon verder; ik synchroniseer later.', true); }
+    finally { busy = false; }
   }
   async function haalOp(id, herlaad){
     busy = true; status('Ophalen…');
     try {
-      const { data:row, error } = await client.from(T).select('id,data,grootte').eq('id', id).single();
-      if (error) throw error;
+      const row = await opslag.haal(id);
       await toepassen(await uitpakken(row.data), row);
       if (herlaad){ status('Bijgewerkt. De app laadt opnieuw…'); setTimeout(() => location.reload(), 600); }
-    } catch(e){ status('Ophalen lukte niet (' + (e.message || 'fout') + ').', true); }
+      return true;
+    } catch(e){ status('Ophalen lukte niet (' + ((e && e.message) || 'fout') + ').', true); return false; }
     finally { busy = false; }
   }
 
@@ -162,8 +252,7 @@ const Sync = (function(){
   async function versies(){
     const box = document.getElementById('syVersies'); if (!box) return;
     box.innerHTML = '<span class="muted">Laden…</span>';
-    const { data:rows, error } = await client.from(T).select('id,grootte,apparaat,gemaakt_op').order('id', { ascending:false }).limit(10);
-    if (error){ box.textContent = 'Laden lukte niet.'; return; }
+    let rows; try { rows = await opslag.lijst(15); } catch(e){ box.textContent = 'Laden lukte niet.'; return; }
     const m = getMeta() || {};
     box.innerHTML = rows.length ? '' : '<span class="muted">Nog geen versies.</span>';
     rows.forEach(r => {
@@ -177,7 +266,7 @@ const Sync = (function(){
           const ok = await vraag('Deze versie terugzetten?', 'Alles op dit apparaat wordt vervangen door de versie van <b>' + wanneer(r.gemaakt_op) + '</b>. Wat er nu staat blijft als versie bewaard.', [['Annuleren', false], ['Terugzetten', true, 'primary']]);
           if (!ok) return;
           await upload();                       // huidige stand eerst bewaren
-          await haalOp(r.id, false);
+          if (!await haalOp(r.id, false)) return;
           await upload({ force:true });         // de teruggezette versie wordt de nieuwste
           status('Teruggezet. De app laadt opnieuw…'); setTimeout(() => location.reload(), 600);
         };
@@ -195,13 +284,16 @@ const Sync = (function(){
     el.textContent = t; el.style.color = bad ? 'var(--bad, #f87171)' : '';
   }
   function toon(){
-    const uit = $('syUit'), aan = $('syAan'); if (!uit) return;
-    uit.hidden = !!user; aan.hidden = !user;
-    if (user){ $('syWie').textContent = user.email || ''; status(); }
+    const uit = $('syUit'), aan = $('syAan'); if (!aan) return;
+    if (uit) uit.hidden = !!user; aan.hidden = !user;
+    if (user){ if ($('syWie')) $('syWie').textContent = user.email || ''; status(); }
   }
   function koppelScherm(){
     const sec = $('sySec'); if (!sec) return;
     sec.hidden = false;
+    $('syNow').onclick = async () => { await controleer(false); };
+    $('syVerBtn').onclick = () => { const b = $('syVersies'); b.hidden = !b.hidden; if (!b.hidden) versies(); };
+    if (!$('syUit')) return;                      // artifact: geen inloggen of uitloggen nodig
     let email = '';
     $('sySend').onclick = async () => {
       email = $('syEmail').value.trim();
@@ -223,8 +315,6 @@ const Sync = (function(){
       if (error) return msg('Die code klopt niet of is verlopen. Vraag een nieuwe aan.', true);
       msg('');
     };
-    $('syNow').onclick = async () => { await upload(); if (!dirty) await controleer(false); };
-    $('syVerBtn').onclick = () => { const b = $('syVersies'); b.hidden = !b.hidden; if (!b.hidden) versies(); };
     $('syOut').onclick = async () => {
       const ok = await vraag('Uitloggen?', 'Je gegevens blijven op dit apparaat staan, maar synchroniseren stopt tot je weer inlogt.', [['Annuleren', false], ['Uitloggen', true, 'primary']]);
       if (!ok) return;
@@ -235,33 +325,54 @@ const Sync = (function(){
   }
 
   /* ---------- start ---------- */
+  // Repertoire en Notitieboek (IndexedDB) ook als wijziging tellen
+  function volgDB(){
+    [typeof PtDB !== 'undefined' ? PtDB : null, typeof NbDB !== 'undefined' ? NbDB : null].forEach(D => D && ['put', 'del', 'replaceAll'].forEach(f => {
+      const o = D[f]; D[f] = function(){ try { oSet.call(ls, PTD, '1'); } catch(e){} markDirty(); return o.apply(this, arguments); };
+    }));
+  }
+  // wegklikken = meteen opslaan; terugkomen na een tijdje = kijken of een ander apparaat iets nieuws heeft.
+  // Ook bij focus: op een laptop blijft het venster vaak zichtbaar terwijl je op je telefoon verder oefent.
+  function volgVenster(){
+    let weg = 0;
+    const heen = () => { if (!user) return; weg = weg || Date.now(); if (dirty) upload(); };
+    const terug = () => { const t = weg; weg = 0; if (user && t && Date.now() - t > 60000) controleer(false); };
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' ? heen() : terug());
+    window.addEventListener('blur', () => { weg = weg || Date.now(); });
+    window.addEventListener('focus', terug);
+  }
+  // artifact: wachten tot Claude de opslag aanbiedt
+  async function startClaude(){
+    if (!$('syUitleg')) return;                   // website zonder Supabase-script: niets doen
+    inClaude = true; koppelScherm(); volgDB(); volgVenster();
+    const t0 = Date.now(), uitleg = t => { $('syUitleg').textContent = t; };
+    uitleg('Verbinden…');
+    for (let i = 0; i < 40 && !(window.claude && typeof window.claude.use === 'function'); i++) await new Promise(r => setTimeout(r, 250));
+    let db = null, id = null;
+    try {
+      const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      db = d; id = u ? await u.id() : null;
+    } catch(e){}
+    if (!db || !id){ uitleg('Synchroniseren lukt nu niet: ik krijg geen verbinding met je Claude-account. Alles wordt gewoon op dit apparaat bewaard. Open de app later opnieuw.'); return; }
+    uitleg('');
+    opslag = maakOpslagClaude(db, id); user = { id }; ready = true; toon();
+    await controleer(Date.now() - t0 < 8000);     // duurde verbinden lang, dan tellen wijzigingen van nu ook mee
+    if (dirty) plan();
+  }
   function start(){
-    if (window.claude || !window.supabase || location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+    if (!window.supabase){ startClaude(); return; }
+    if (window.claude || location.protocol !== 'https:' && location.hostname !== 'localhost') return;
     try {
       client = window.supabase.createClient(URL_, KEY_, { auth:{ flowType:'pkce', persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
     } catch(e){ return; }
     koppelScherm();
-    // Repertoire-wijzigingen (IndexedDB) ook als wijziging tellen
-    if (typeof PtDB !== 'undefined') ['put', 'del', 'replaceAll'].forEach(f => {
-      const o = PtDB[f]; PtDB[f] = function(){ try { oSet.call(ls, PTD, '1'); } catch(e){} markDirty(); return o.apply(this, arguments); };
-    });
-    // Notitieboek (eigen IndexedDB) ook
-    if (typeof NbDB !== 'undefined') ['put', 'del', 'replaceAll'].forEach(f => {
-      const o = NbDB[f]; NbDB[f] = function(){ try { oSet.call(ls, PTD, '1'); } catch(e){} markDirty(); return o.apply(this, arguments); };
-    });
+    opslag = opslagSite; volgDB(); volgVenster();
     let gestart = false;
     client.auth.onAuthStateChange((ev, session) => {
       const was = user; user = session ? session.user : null; toon();
       if (user && !gestart){ gestart = true; ready = true; setTimeout(() => controleer(true), 300); }
       if (!user){ gestart = false; ready = false; }
       if (user && !was && ev === 'SIGNED_IN' && location.search.includes('code=')) history.replaceState(null, '', location.pathname + location.hash);
-    });
-    // wegklikken = meteen opslaan; terugkomen na een tijdje = kijken of een ander apparaat iets nieuws heeft
-    let weg = 0;
-    document.addEventListener('visibilitychange', () => {
-      if (!user) return;
-      if (document.visibilityState === 'hidden'){ weg = Date.now(); if (dirty) upload(); }
-      else if (weg && Date.now() - weg > 60000) controleer(false);
     });
   }
   document.addEventListener('DOMContentLoaded', start);
