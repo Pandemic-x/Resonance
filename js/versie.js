@@ -5,8 +5,9 @@
    (wens gebruiker: gewoon doortellen 1.7 → 1.8 → 1.9 → 1.10 …; het eerste getal alleen omhoog bij een
    echt grote update, zoals het gedeelde notensysteem). Zelfde nummer in artifact én website. */
 const Versie = (function(){
-  const VERSIE = '1.38';
+  const VERSIE = '1.39';
   const NIEUW = [
+    ['1.39', '28-12', 'Opgelost: Opnames opende ook het Logboek, dat je dan niet kon sluiten. Grotere sluitknop op je telefoon'],
     ['1.38', '28-12', 'Synchroniseren werkt nu ook in Claude: laptop en telefoon delen vanzelf dezelfde gegevens (Instellingen → Synchroniseren). Overal veiliger: een ander apparaat wordt nooit stil overschreven'],
     ['1.37', '26-12', 'Startscherm: Notitieboek staat nu onderaan, onder Notenlezen'],
     ['1.36', '26-12', 'Ritme, Gehoor en Notenlezen zijn overzichtelijker: oefeningen in groepen met korte regels. Slimme metronoom heet nu Metronoom'],

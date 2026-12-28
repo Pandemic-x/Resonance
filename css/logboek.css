@@ -3,6 +3,7 @@
 #ptView.lbopen .lbbox{transform:none;visibility:visible}
 .lbbox{padding:12px 0 0;z-index:70}
 .lbbox .pvhead{padding:0 14px}
+@media (max-width:700px){ #ptView .pvhead .pvx{min-width:44px;min-height:44px} }
 .lbscroll{flex:1;overflow-y:auto;padding:4px 14px 24px;display:flex;flex-direction:column;gap:14px}
 .lbform{display:flex;flex-direction:column;gap:9px;padding:12px;border-radius:14px;background:var(--soft,var(--paper));border:1px solid var(--line)}
 .lbform .ptseg{align-self:flex-start}

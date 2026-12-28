@@ -287,7 +287,8 @@ body.ptdragging, body.ptdragging *{cursor:grabbing !important}
 .pobtn.on{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
 #ptView.pt-lib .pobox{display:none}
 .pobox{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);z-index:60;display:flex;flex-direction:column;gap:8px;padding:12px 14px;background:var(--paper);color:var(--ink);border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(0,0,0,.18);transform:translateX(105%);transition:transform .28s ease;visibility:hidden}
-#ptView.poopen .pobox{transform:none;visibility:visible}
+/* niet .lbbox: het Logboek heeft ook class pobox en schoof anders mee open, bovenop Opnames */
+#ptView.poopen .pobox:not(.lbbox){transform:none;visibility:visible}
 @media (prefers-reduced-motion: reduce){.pobox{transition:none}}
 .pobox input{font:inherit;font-size:16px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg, var(--paper));color:var(--ink);min-width:0}
 .pobox input:focus{outline:none;border-color:var(--accent)}
